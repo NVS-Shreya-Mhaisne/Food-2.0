@@ -97,7 +97,7 @@ const Header = () => {
                         price: `₹${item.price}`,
                         tag: item.isTopDish ? "🔥 BEST SELLER" : "✨ CHEF'S SPECIAL",
                         distance: item.restaurantLocation || "Nearby",
-                        image: item.image ? (item.image.startsWith('http') ? item.image : `${url}/images/${item.image}`) : floating_gourmet_dish
+                        image: item.image ? (item.image.startsWith('http') ? item.image : `/images/${item.image}`) : floating_gourmet_dish
                     }));
                     setFamousDishes(fetched);
                     return;
@@ -116,7 +116,7 @@ const Header = () => {
                     price: `₹${item.price}`,
                     tag: "✨ POPULAR ITEM",
                     distance: "Nearby",
-                    image: item.image ? (item.image.startsWith('http') ? item.image : `${url}/images/${item.image}`) : floating_gourmet_dish
+                    image: item.image ? (item.image.startsWith('http') ? item.image : `/images/${item.image}`) : floating_gourmet_dish
                 }));
                 setFamousDishes(fetched);
             }

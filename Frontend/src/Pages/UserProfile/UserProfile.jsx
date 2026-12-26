@@ -107,7 +107,7 @@ const UserProfile = () => {
       id: f._id || idx + 1,
       name: f.name,
       price: `₹${f.price}`,
-      image: f.image ? (f.image.startsWith('http') ? f.image : `${url}/images/${f.image}`) : ""
+      image: f.image ? (f.image.startsWith('http') ? f.image : `/images/${f.image}`) : ""
     }))
 
   // Dynamic Order History from Backend API

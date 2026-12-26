@@ -4,6 +4,7 @@ import { Heart } from 'lucide-react'
 import { assets } from '../../assets/assets'
 import { StoreContext } from '../Context/StoreContext'
 import FoodDetailsModal from '../FoodDetailsModal/FoodDetailsModal'
+import { DEFAULT_FOOD_FALLBACK, resolveImageSrc } from '../../utils/resolveImage'
 
 const FoodItem = ({ id, name, price, description, image, category }) => {
 
@@ -11,8 +12,8 @@ const FoodItem = ({ id, name, price, description, image, category }) => {
   const [showModal, setShowModal] = useState(false);
 
   const isLiked = likedFoods?.[id] || false;
-  const fallbackImage = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop&q=80';
-  const imageSrc = image ? (image.startsWith('http') ? image : `${url}/images/${image}`) : fallbackImage;
+  const fallbackImage = DEFAULT_FOOD_FALLBACK;
+  const imageSrc = resolveImageSrc(image, fallbackImage);
 
   return (
     <>

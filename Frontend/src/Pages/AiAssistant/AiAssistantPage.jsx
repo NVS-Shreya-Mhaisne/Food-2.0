@@ -555,7 +555,7 @@ const AiAssistantPage = () => {
               <div className="flex items-center gap-3 mb-3">
                 {selectedDishDetail.image ? (
                   <img
-                    src={selectedDishDetail.image.startsWith('http') ? selectedDishDetail.image : `${url}/images/${selectedDishDetail.image}`}
+                    src={selectedDishDetail.image.startsWith('http') ? selectedDishDetail.image : `/images/${selectedDishDetail.image}`}
                     alt={selectedDishDetail.name}
                     className="w-16 h-16 rounded-2xl object-cover bg-gray-100"
                   />
@@ -933,7 +933,7 @@ const AiAssistantPage = () => {
                   {msg.suggestedDishes.map((dish) => {
                     const dishId = dish._id || dish.id;
                     const dishImage = dish.image 
-                      ? (dish.image.startsWith('http') ? dish.image : `${url}/images/${dish.image}`)
+                      ? (dish.image.startsWith('http') ? dish.image : `/images/${dish.image}`)
                       : "";
                     const isLiked = likedFoods?.[dishId] || false;
 

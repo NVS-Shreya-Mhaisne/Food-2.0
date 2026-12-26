@@ -208,7 +208,7 @@ const Cart = () => {
                                         <div className='grid grid-cols-[1fr_1.5fr_1fr_1.2fr_1fr_0.5fr] items-center text-xs sm:text-sm text-text-dark dark:text-[#f4f1ea] py-4 font-medium'>
                                             <img
                                                 className="w-14 h-14 object-cover rounded-2xl border border-gray-200 dark:border-[#3a2b27] shadow-sm"
-                                                src={item.image.startsWith('http') ? item.image : `${url}/images/${item.image}`}
+                                                src={item.image.startsWith('http') ? item.image : `/images/${item.image}`}
                                                 alt={item.name}
                                             />
                                             <p className="font-serif font-bold text-sm sm:text-base pr-2">{item.name}</p>

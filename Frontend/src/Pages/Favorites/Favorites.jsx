@@ -89,7 +89,7 @@ const Favorites = () => {
               >
                 {favoriteFoods.map((item) => {
                   const count = cartItems[item._id] || 0;
-                  const imageSrc = item.image.startsWith('http') ? item.image : `${url}/images/${item.image}`;
+                  const imageSrc = item.image.startsWith('http') ? item.image : `/images/${item.image}`;
 
                   return (
                     <div
