@@ -11,11 +11,16 @@ console.log("Cloudinary Loaded:", {
 });
 
 import express from "express";
+import path from "path";
+import { fileURLToPath } from "url";
 import mongoose from "mongoose";
 import cloudinary from "./config/cloudinary.js";
 import cors from "cors";
 import { connectDB } from "./config/db.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 import foodRouter from "./routes/FoodRoute.js";
 import userRouter from "./routes/UseRoute.js";
@@ -49,11 +54,26 @@ const allowedOrigins = [
   "http://localhost:5174",
   process.env.FRONTEND_URL,
   process.env.ADMIN_URL
-].filter(Boolean);
+]
+  .filter(Boolean)
+  .map((o) => o.replace(/\/+$/, ""));
+
+const isOriginAllowed = (origin) => {
+  if (!origin) return true;
+  const normalized = origin.replace(/\/+$/, "");
+  if (allowedOrigins.includes(normalized)) return true;
+  try {
+    const { hostname } = new URL(normalized);
+    if (hostname.endsWith(".vercel.app") || hostname === "localhost") return true;
+  } catch {
+    return false;
+  }
+  return false;
+};
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (isOriginAllowed(origin)) {
       callback(null, true);
     } else {
       callback(new Error("Not allowed by CORS"));
@@ -77,7 +97,7 @@ app.use("/api/restaurant", restaurantRouter);
 app.use("/api/ai", aiRouter);
 
 // Serve uploaded static images
-app.use("/images", express.static("uploads"));
+app.use("/images", express.static(path.join(__dirname, "uploads")));
 
 app.get("/", (req, res) => {
   res.send("Cravely API Service Running 🚀");
