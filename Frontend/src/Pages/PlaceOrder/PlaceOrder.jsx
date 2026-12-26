@@ -250,7 +250,7 @@ const PlaceOrder = () => {
             <Sparkles className="w-3.5 h-3.5" /> Fast Delivery
           </span>
         </div>
-
+        
         <div>
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-mono uppercase tracking-wider font-extrabold text-gray-400 dark:text-[#7f796d]">
@@ -291,6 +291,8 @@ const PlaceOrder = () => {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
+
+
                     <div className="flex items-center gap-2">
                       <div className={`w-7 h-7 rounded-xl flex items-center justify-center ${
                         isSelected ? 'bg-primary text-white' : 'bg-gray-200 dark:bg-[#4a3833] text-gray-600 dark:text-gray-300'
@@ -331,7 +333,6 @@ const PlaceOrder = () => {
           </div>
         </div>
 
-        {/* 2. MANUAL ADDRESS / EDIT DETAILS FORM */}
         <div className="pt-2">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-mono uppercase tracking-wider font-extrabold text-gray-400 dark:text-[#7f796d]">
@@ -366,8 +367,6 @@ const PlaceOrder = () => {
               <input required name='zipcode' onChange={onChnageHandler} value={data.zipcode} type="text" placeholder='Zip / Pincode' className={inputClasses} />
               <input required name='country' onChange={onChnageHandler} value={data.country} type="text" placeholder='Country' className={inputClasses} />
             </div>
-
-            {/* Checkbox to save new address to profile */}
             {isManualAddress && (
               <label className="flex items-center gap-2 text-xs font-semibold text-text-dark dark:text-[#d3cfc4] cursor-pointer mt-1 select-none">
                 <input
@@ -381,10 +380,7 @@ const PlaceOrder = () => {
             )}
           </div>
         </div>
-
       </div>
-
-      {/* ORDER SUMMARY COLUMN */}
       <div className="w-full md:w-[420px] lg:w-[440px] shrink-0">
         <div className="w-full flex flex-col gap-5 bg-white dark:bg-[#2b1f1d] p-6 sm:p-8 rounded-3xl border border-gray-150 dark:border-[#3a2b27] shadow-xl shadow-black/5 dark:shadow-black/20">
           <h2 className="font-serif text-2xl font-bold text-text-dark dark:text-[#f4f1ea] border-b border-gray-100 dark:border-[#3a2b27] pb-3 mb-2">Order Summary</h2>
@@ -450,5 +446,6 @@ const PlaceOrder = () => {
     </form>
   )
 }
+
 
 export default PlaceOrder

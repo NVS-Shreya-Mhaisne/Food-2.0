@@ -22,7 +22,6 @@ import { StoreContext } from '../../Components/Context/StoreContext';
 import { menu_list } from '../../assets/assets';
 import FoodItem from '../../Components/FoodItem/FoodItem';
 
-// Curated high-fidelity descriptions for each category
 const categoryDescriptions = {
   "Chinese": "Savor the authentic taste of Chinese street-style noodles, dim sums, and delicious appetizers!",
   "Pizza": "Cheesy, wood-fired artisanal pizzas loaded with fresh toppings and premium sauces.",
@@ -95,15 +94,12 @@ const isSweetDish = (dish) => {
   return true;
 };
 
-// Rich, high-fidelity mock restaurant database matching local regions (Pune area)
 const allRestaurants = [];
 
 const CategoryPage = () => {
   const { categoryName } = useParams();
   const navigate = useNavigate();
   const activeCategory = categoryName ? decodeURIComponent(categoryName) : "All Restaurants";
-
-  // Store Context & Selection States
   const { food_list: globalFoodList, restaurantList, cartItems, addToCart, removeFromCart, likedRestaurants, toggleLikeRestaurant, likedFoods, toggleLikeFood, url } = useContext(StoreContext);
   const [selectedRestaurant, setSelectedRestaurant] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -134,8 +130,6 @@ const CategoryPage = () => {
         };
       })
     : [];
-
-  // Scroll to top when category changes and redirect if All Restaurants
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     if (!categoryName || decodeURIComponent(categoryName) === 'All Restaurants') {
@@ -143,18 +137,15 @@ const CategoryPage = () => {
     }
   }, [categoryName, navigate]);
 
-  // Filter States
-  const [activeSort, setActiveSort] = useState('relevance'); // relevance, rating, time, costLow, costHigh
+  const [activeSort, setActiveSort] = useState('relevance');
   const [fastDelivery, setFastDelivery] = useState(false);
-  const [dietary, setDietary] = useState('all'); // all, veg, non-veg
-  const [minRating, setMinRating] = useState('all'); // all, 4.0, 4.5
-  const [costRange, setCostRange] = useState('all'); // all, budget (<250), mid (200-500), high (>500)
+  const [dietary, setDietary] = useState('all');
+  const [minRating, setMinRating] = useState('all'); 
+  const [costRange, setCostRange] = useState('all'); 
   
-  // Dropdown UI States
-  const [activeDropdown, setActiveDropdown] = useState(null); // 'sort', 'dietary', 'rating', 'cost'
+  const [activeDropdown, setActiveDropdown] = useState(null);
   const dropdownRef = useRef(null);
 
-  // Close dropdowns on outside click
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
@@ -165,9 +156,8 @@ const CategoryPage = () => {
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  // Filter & Sort Logic
   const filteredRestaurants = activeRestaurants.filter(rest => {
-    // 0. Search Query Filter
+
     if (searchQuery.trim() !== '') {
       const q = searchQuery.toLowerCase();
       const matchesSearch = rest.name.toLowerCase().includes(q) || 
@@ -223,10 +213,8 @@ const CategoryPage = () => {
       }
     }
 
-    // 2. Fast Delivery Filter
     if (fastDelivery && rest.avgTime > 20) return false;
 
-    // 3. Dietary Filter
     if (dietary === 'veg' && !rest.isVeg) return false;
     if (dietary === 'non-veg' && rest.isVeg && !rest.cuisines.some(c => c.toLowerCase().includes('chicken') || c.toLowerCase().includes('mutton') || c.toLowerCase().includes('fish') || c.toLowerCase().includes('meat'))) {
       if (rest.isVeg) return false;
@@ -234,11 +222,9 @@ const CategoryPage = () => {
     if (dietary === 'vegan' && (!rest.isVeg || !rest.isVegan)) return false;
     if (dietary === 'jain' && (!rest.isVeg || !rest.isJain)) return false;
 
-    // 4. Rating Filter
     if (minRating === '4.0' && rest.rating < 4.0) return false;
     if (minRating === '4.5' && rest.rating < 4.5) return false;
 
-    // 5. Cost Filter
     if (costRange === 'budget' && rest.costForTwo > 250) return false;
     if (costRange === 'mid' && (rest.costForTwo < 200 || rest.costForTwo > 500)) return false;
     if (costRange === 'high' && rest.costForTwo < 500) return false;
@@ -249,7 +235,7 @@ const CategoryPage = () => {
     if (activeSort === 'time') return a.avgTime - b.avgTime;
     if (activeSort === 'costLow') return a.costForTwo - b.costForTwo;
     if (activeSort === 'costHigh') return b.costForTwo - a.costForTwo;
-    return 0; // relevance
+    return 0;
   });
 
   const resetFilters = () => {
@@ -270,14 +256,11 @@ const CategoryPage = () => {
 
   return (
     <div className="relative min-h-screen bg-bg-warm/80 dark:bg-[#211714]/80 backdrop-blur-xl mesh-bg transition-all duration-300 pb-20">
-      {/* Background ambient lights */}
       <div className="absolute top-20 left-1/4 w-[600px] h-[600px] bg-primary/10 rounded-full blur-[150px] pointer-events-none" />
       <div className="absolute top-[40%] right-10 w-[500px] h-[500px] bg-secondary/10 rounded-full blur-[140px] pointer-events-none" />
 
-      {/* Main Content */}
       <div className="w-[90%] sm:w-[85%] lg:w-[80%] mx-auto py-8 pt-10 relative z-10">
         
-        {/* Navigation Breadcrumb & Back button */}
         <button 
           onClick={() => navigate('/')}
           className="flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-primary dark:text-[#a09a8e] dark:hover:text-primary transition-colors mb-6 group cursor-pointer"
@@ -286,7 +269,6 @@ const CategoryPage = () => {
           Back to home
         </button>
 
-        {/* Dynamic Category Hero Header */}
         <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
             <h1 className="font-serif text-4xl sm:text-5xl font-black text-text-dark dark:text-[#f4f1ea] capitalize mb-3">
@@ -299,7 +281,6 @@ const CategoryPage = () => {
             </p>
           </div>
 
-          {/* Search Bar for Restaurants */}
           <div className="relative w-full max-w-xs md:max-w-sm self-start md:self-auto flex-shrink-0">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-[#a09a8e]" />
             <input
@@ -320,10 +301,7 @@ const CategoryPage = () => {
           </div>
         </div>
 
-        {/* High-Fidelity Filters Row */}
         <div className="relative flex flex-wrap gap-2.5 items-center mb-8 pb-4 border-b border-gray-200/50 dark:border-white/5" ref={dropdownRef}>
-          
-          {/* Main Filter Pill / Reset Option */}
           <button 
             onClick={resetFilters}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
@@ -385,7 +363,6 @@ const CategoryPage = () => {
             </AnimatePresence>
           </div>
 
-          {/* 10 Mins Delivery Toggle (Fast Delivery) */}
           <button 
             onClick={() => setFastDelivery(!fastDelivery)}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
@@ -398,7 +375,6 @@ const CategoryPage = () => {
             <span>10 Mins Delivery</span>
           </button>
 
-          {/* Veg / Non-Veg / Vegan / Jain Dropdown */}
           <div className="relative">
             <button 
               onClick={() => setActiveDropdown(activeDropdown === 'dietary' ? null : 'dietary')}
@@ -447,7 +423,6 @@ const CategoryPage = () => {
             </AnimatePresence>
           </div>
 
-          {/* Ratings Dropdown */}
           <div className="relative">
             <button 
               onClick={() => setActiveDropdown(activeDropdown === 'rating' ? null : 'rating')}
@@ -492,7 +467,6 @@ const CategoryPage = () => {
             </AnimatePresence>
           </div>
 
-          {/* Cost For Two Dropdown */}
           <div className="relative">
             <button 
               onClick={() => setActiveDropdown(activeDropdown === 'cost' ? null : 'cost')}
@@ -545,27 +519,54 @@ const CategoryPage = () => {
         {(() => {
           const categoryDishes = (globalFoodList || []).filter(item => {
             if (activeCategory !== "All Restaurants" && activeCategory !== "All") {
-              const catLower = activeCategory.toLowerCase();
-              const isDessertCategory = catLower.includes("dessert") || catLower.includes("desert") || catLower.includes("sweet");
+              const catLower = activeCategory.toLowerCase().trim();
+              const itemName = (item.name || "").toLowerCase();
+              const itemCat = (item.category || "").toLowerCase();
+              const itemDesc = (item.description || "").toLowerCase();
 
-              if (isDessertCategory) {
-                if (!isSweetDish(item)) return false;
+              // 1. Ice Cream specific matching
+              const isIceCreamQuery = catLower.includes("ice cream") || catLower.includes("icecream") || catLower.includes("ice-cream") || catLower === "ice";
+              if (isIceCreamQuery) {
+                const isExplicitIceCream = 
+                  itemName.includes("ice cream") || 
+                  itemName.includes("icecream") || 
+                  itemName.includes("sundae") || 
+                  itemName.includes("kulfi") || 
+                  itemName.includes("gelato") || 
+                  itemName.includes("cone") || 
+                  itemName.includes("scoop") || 
+                  itemCat.includes("ice cream") || 
+                  itemCat.includes("icecream");
+
+                const isSavory = savoryExclusions.some(kw => itemName.includes(kw) || itemCat.includes(kw));
+                if (!isExplicitIceCream || isSavory) return false;
               } else {
-                const itemCatLower = (item.category || "").toLowerCase();
-                const itemNameLower = (item.name || "").toLowerCase();
-                const itemDescLower = (item.description || "").toLowerCase();
-                let catSingular = catLower;
-                if (catLower.endsWith('es')) catSingular = catLower.slice(0, -2);
-                else if (catLower.endsWith('s')) catSingular = catLower.slice(0, -1);
+                // 2. Sweet / Dessert specific queries
+                const isDessertQuery = catLower.includes("dessert") || catLower.includes("desert") || catLower.includes("cake") || catLower.includes("pastry") || catLower.includes("waffle") || catLower.includes("sweet");
+                if (isDessertQuery) {
+                  if (!isSweetDish(item)) return false;
+                } else {
+                  // 3. Exact phrase match
+                  let matches = itemName.includes(catLower) || itemCat.includes(catLower) || itemDesc.includes(catLower);
 
-                const matchesCategory = 
-                  itemCatLower.includes(catLower) || 
-                  itemNameLower.includes(catLower) || 
-                  catLower.includes(itemCatLower) ||
-                  itemCatLower.includes(catSingular) ||
-                  itemNameLower.includes(catSingular) ||
-                  itemDescLower.includes(catLower);
-                if (!matchesCategory) return false;
+                  // 4. Singular / Plural variation
+                  if (!matches) {
+                    let catSingular = catLower;
+                    if (catLower.endsWith('es')) catSingular = catLower.slice(0, -2);
+                    else if (catLower.endsWith('s')) catSingular = catLower.slice(0, -1);
+                    matches = itemName.includes(catSingular) || itemCat.includes(catSingular) || itemDesc.includes(catSingular);
+                  }
+
+                  // 5. Multi-word search: MUST match ALL significant keywords (e.g. 'dal makhani' needs 'dal' AND 'makhani')
+                  if (!matches) {
+                    const keywords = catLower.split(/[\s,&]+/).filter(k => k.length > 2);
+                    if (keywords.length > 1) {
+                      matches = keywords.every(kw => itemName.includes(kw) || itemCat.includes(kw) || itemDesc.includes(kw));
+                    }
+                  }
+
+                  if (!matches) return false;
+                }
               }
             }
 
@@ -881,7 +882,6 @@ const CategoryPage = () => {
                           </div>
                         </div>
 
-                        {/* Add / Qty controls */}
                         <div className="flex-shrink-0">
                           {count === 0 ? (
                             <button

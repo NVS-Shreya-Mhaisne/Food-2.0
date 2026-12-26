@@ -201,7 +201,7 @@ const Add = ({ url }) => {
         )}
       </div>
 
-      <div className="w-full bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8">
+      <div className="w-full bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 animate-slide-up">
         <form onSubmit={onSubmitHandler} className="flex flex-col gap-6">
           {/* Restaurant Selector Section */}
           <div className="flex flex-col gap-4">
@@ -225,14 +225,14 @@ const Add = ({ url }) => {
                 </select>
 
                 {activeRestaurantObj && (
-                  <div className="bg-emerald-50 border border-emerald-200 p-2.5 px-4 rounded-xl flex items-center gap-2 text-xs text-emerald-800 font-medium">
+                  <div className="bg-emerald-50 border border-emerald-200 p-2.5 px-4 rounded-xl flex items-center gap-2 text-xs text-emerald-800 font-medium animate-slide-up">
                     <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
                     <span>Adding items for <strong className="font-bold">{activeRestaurantObj.name}</strong> ({activeRestaurantObj.location})</span>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="bg-red-50 border border-red-200 p-4 px-5 rounded-xl flex flex-wrap items-center justify-between gap-3 text-red-900">
+              <div className="bg-red-50 border border-red-200 p-4 px-5 rounded-xl flex flex-wrap items-center justify-between gap-3 text-red-900 animate-slide-up">
                 <div className="flex items-center gap-3">
                   <Info size={20} className="shrink-0 text-red-600" />
                   <div>
@@ -243,7 +243,7 @@ const Add = ({ url }) => {
                 <button
                   type="button"
                   onClick={() => navigate('/restaurants')}
-                  className="bg-[#FF6B35] text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs cursor-pointer"
+                  className="bg-[#FF6B35] text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs cursor-pointer hover:bg-[#E85522] transition-colors"
                 >
                   Create Restaurant
                 </button>
@@ -251,7 +251,7 @@ const Add = ({ url }) => {
             )}
           </div>
 
-          <hr className="border-slate-200" />
+          <hr className="border-slate-100" />
 
           {/* Dish Information */}
           <div className="flex flex-col gap-5">
@@ -268,18 +268,18 @@ const Add = ({ url }) => {
               <div className="mt-0.5">
                 <label
                   htmlFor="image"
-                  className="block w-full max-w-xs sm:max-w-sm h-44 border-2 border-dashed border-slate-300 hover:border-[#FF6B35] rounded-2xl bg-slate-50 hover:bg-[#FFF8F5] cursor-pointer overflow-hidden transition-all duration-200"
+                  className="block w-full max-w-xs sm:max-w-sm h-44 border-2 border-dashed border-slate-300 hover:border-[#FF6B35] rounded-2xl bg-slate-50 hover:bg-[#FFF8F5] cursor-pointer overflow-hidden transition-all duration-300 group"
                 >
                   {image ? (
-                    <div className="relative w-full h-full group">
-                      <img src={URL.createObjectURL(image)} alt="Dish Preview" className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-slate-900/65 text-white flex items-center justify-center text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                    <div className="relative w-full h-full">
+                      <img src={URL.createObjectURL(image)} alt="Dish Preview" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                      <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-xs text-white flex items-center justify-center text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                         Click to replace photo
                       </div>
                     </div>
                   ) : (
-                    <div className="h-full flex flex-col items-center justify-center p-4 text-center text-slate-500">
-                      <Upload size={36} className="text-[#FF6B35] mb-2" />
+                    <div className="h-full flex flex-col items-center justify-center p-4 text-center text-slate-500 group-hover:text-[#FF6B35] transition-colors">
+                      <Upload size={36} className="text-[#FF6B35] mb-2 group-hover:scale-110 group-hover:-translate-y-1 transition-transform duration-300" />
                       <p className="text-xs font-bold text-slate-800">Drop dish image here or click to browse</p>
                       <p className="text-[10px] text-slate-400 mt-1">Supports JPG, PNG, WEBP</p>
                     </div>
@@ -319,7 +319,7 @@ const Add = ({ url }) => {
                   <label className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
                     <Tag size={14} className="text-[#FF6B35]" /> Dish Category *
                   </label>
-                  <span className="text-[10px] font-bold text-[#FF6B35] bg-[#FFF0EB] border border-[#FFD4C4] px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-bold text-[#FF6B35] bg-[#FFF0EB] border border-[#FFD4C4] px-2 py-0.5 rounded-full animate-bounce-subtle">
                     {selectedCategories.length} Selected
                   </span>
                 </div>
@@ -337,7 +337,7 @@ const Add = ({ url }) => {
                       return (
                         <span
                           key={catName}
-                          className="inline-flex items-center gap-1 bg-[#FFF0EB] text-[#FF6B35] border border-[#FFD4C4] text-[11px] font-bold px-2 py-0.5 rounded-lg"
+                          className="inline-flex items-center gap-1 bg-[#FFF0EB] text-[#FF6B35] border border-[#FFD4C4] text-[11px] font-bold px-2 py-0.5 rounded-lg hover:scale-105 transition-transform"
                         >
                           <span>{catObj?.icon || '🏷️'}</span>
                           <span>{catName}</span>
@@ -356,13 +356,13 @@ const Add = ({ url }) => {
                     })
                   )}
                   <div className="ml-auto flex items-center gap-1 text-slate-400 pl-2">
-                    <ChevronDown size={15} className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180 text-[#FF6B35]' : ''}`} />
+                    <ChevronDown size={15} className={`transition-transform duration-300 ${isDropdownOpen ? 'rotate-180 text-[#FF6B35]' : ''}`} />
                   </div>
                 </div>
 
                 {/* Dropdown Menu Popup */}
                 {isDropdownOpen && (
-                  <div className="absolute z-40 left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl p-2.5 flex flex-col gap-2 animate-page-fade">
+                  <div className="absolute z-40 left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-2xl shadow-2xl p-2.5 flex flex-col gap-2 animate-modal-pop">
                     <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
                       <Search size={14} className="text-slate-400 shrink-0" />
                       <input
@@ -392,10 +392,10 @@ const Add = ({ url }) => {
                                 e.stopPropagation();
                                 handleCategoryToggle(cat.name);
                               }}
-                              className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                              className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all duration-150 ${
                                 isSelected
-                                  ? 'bg-[#FFF0EB] text-[#FF6B35]'
-                                  : 'text-slate-700 hover:bg-slate-50'
+                                  ? 'bg-[#FFF0EB] text-[#FF6B35] translate-x-1'
+                                  : 'text-slate-700 hover:bg-slate-50 hover:translate-x-1'
                               }`}
                             >
                               <div className="flex items-center gap-2">
@@ -403,8 +403,8 @@ const Add = ({ url }) => {
                                 <span>{cat.name}</span>
                               </div>
                               <div
-                                className={`w-4 h-4 rounded-md border flex items-center justify-center transition-colors ${
-                                  isSelected ? 'bg-[#FF6B35] border-[#FF6B35] text-white' : 'border-slate-300 bg-white'
+                                className={`w-4 h-4 rounded-md border flex items-center justify-center transition-all ${
+                                  isSelected ? 'bg-[#FF6B35] border-[#FF6B35] text-white scale-110' : 'border-slate-300 bg-white'
                                 }`}
                               >
                                 {isSelected && <Check size={11} strokeWidth={3} />}
@@ -424,7 +424,7 @@ const Add = ({ url }) => {
                           e.stopPropagation();
                           setIsDropdownOpen(false);
                         }}
-                        className="bg-[#FF6B35] text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow-xs cursor-pointer hover:bg-[#E85522]"
+                        className="bg-[#FF6B35] text-white text-xs font-bold px-3 py-1 rounded-lg shadow-xs cursor-pointer hover:bg-[#E85522] transition-colors"
                       >
                         Done
                       </button>
@@ -450,7 +450,7 @@ const Add = ({ url }) => {
             </div>
           </div>
 
-          <hr className="border-slate-200" />
+          <hr className="border-slate-100" />
 
           {/* Pricing & Offers Section */}
           <div className="flex flex-col gap-4">
@@ -494,7 +494,7 @@ const Add = ({ url }) => {
                     <button
                       type="button"
                       onClick={() => applyDiscountPreset(0)}
-                      className="bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1 transition-all cursor-pointer shrink-0"
+                      className="bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1 transition-all cursor-pointer shrink-0 hover:scale-105"
                       title="Clear Discount"
                     >
                       <XCircle size={14} /> Remove Discount
@@ -514,9 +514,9 @@ const Add = ({ url }) => {
                   key={val}
                   type="button"
                   onClick={() => applyDiscountPreset(val)}
-                  className={`px-3 py-1 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer ${
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 ${
                     Number(data.discount) === val
-                      ? 'bg-[#FF6B35] text-white border-transparent'
+                      ? 'bg-[#FF6B35] text-white border-transparent shadow-md shadow-orange-500/30'
                       : 'bg-slate-100 border border-slate-300 text-slate-600 hover:bg-[#FF6B35] hover:text-white'
                   }`}
                 >
@@ -527,20 +527,20 @@ const Add = ({ url }) => {
 
             {/* Realtime Price Calculation Card */}
             {Number(data.price) > 0 && (
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 px-6 flex flex-wrap items-center justify-around gap-4 mt-1">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 px-6 flex flex-wrap items-center justify-around gap-4 mt-1 animate-slide-up">
                 <div className="flex flex-col items-center text-xs text-slate-500">
                   <span>Original Price</span>
                   <strong className="text-sm font-extrabold text-slate-900 mt-0.5">₹{data.price}</strong>
                 </div>
                 {Number(data.discount) > 0 && (
                   <>
-                    <div className="flex flex-col items-center text-xs text-emerald-600">
+                    <div className="flex flex-col items-center text-xs text-emerald-600 animate-slide-up">
                       <span>Discount ({data.discount}%)</span>
                       <strong className="text-sm font-extrabold text-emerald-600 mt-0.5">
                         - ₹{Math.round((Number(data.price) * Number(data.discount)) / 100)}
                       </strong>
                     </div>
-                    <div className="flex flex-col items-center text-xs text-slate-500">
+                    <div className="flex flex-col items-center text-xs text-slate-500 animate-slide-up">
                       <span>Final Price</span>
                       <strong className="text-base font-black text-[#FF6B35] mt-0.5">₹{calculateFinalPrice()}</strong>
                     </div>
@@ -550,7 +550,7 @@ const Add = ({ url }) => {
             )}
 
             {/* Top Dish / Bestseller Switch */}
-            <div className="bg-[#FFF8F5] border border-[#FFD4C4] rounded-xl p-3.5 px-5 mt-1">
+            <div className="bg-[#FFF8F5] border border-[#FFD4C4] rounded-2xl p-3.5 px-5 mt-1 transition-all hover:bg-orange-50">
               <label className="flex items-center gap-3 cursor-pointer select-none">
                 <div className="relative inline-flex items-center cursor-pointer">
                   <input
@@ -564,7 +564,7 @@ const Add = ({ url }) => {
                 </div>
                 <div className="flex flex-col">
                   <strong className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <Star size={16} fill={data.isTopDish ? "#FF6B35" : "none"} color="#FF6B35" />
+                    <Star size={16} fill={data.isTopDish ? "#FF6B35" : "none"} color="#FF6B35" className={data.isTopDish ? "animate-bounce-subtle" : ""} />
                     Restaurant Top Dish
                   </strong>
                   <span className="text-[11px] text-slate-500">Mark dish as a Bestseller badge on menu</span>
@@ -576,9 +576,9 @@ const Add = ({ url }) => {
           <div className="flex justify-end pt-2 border-t border-slate-100">
             <button
               type='submit'
-              className="bg-gradient-to-r from-[#FF6B35] to-[#FF8A5B] hover:from-[#E85522] hover:to-[#FF6B35] text-white text-xs font-extrabold px-7 py-3 rounded-xl shadow-md shadow-orange-500/20 hover:shadow-orange-500/35 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer inline-flex items-center gap-2"
+              className="bg-gradient-to-r from-[#FF6B35] to-[#FF8A5B] hover:from-[#E85522] hover:to-[#FF6B35] text-white text-xs font-extrabold px-7 py-3.5 rounded-xl shadow-md shadow-orange-500/20 hover:shadow-orange-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer inline-flex items-center gap-2 group"
             >
-              <Sparkles size={18} /> Save Dish to Restaurant Menu
+              <Sparkles size={18} className="group-hover:rotate-12 transition-transform duration-200" /> Save Dish to Restaurant Menu
             </button>
           </div>
         </form>

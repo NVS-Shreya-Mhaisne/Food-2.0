@@ -59,24 +59,57 @@ const FoodDisplay = ({ category, filters = {}, onTotalCountChange, onResetFilter
     sortBy = 'popular'
   } = filters;
 
-  // Multi-criteria filtering logic
   const filteredList = food_list.filter((item) => {
-    // 1. Category Filter (from ExploreMenu)
     if (category && category !== "All") {
-      const catLower = category.toLowerCase();
-      const isDessertCategory = catLower.includes("dessert") || catLower.includes("desert") || catLower.includes("sweet");
+      const catLower = category.toLowerCase().trim();
+      const itemName = (item.name || "").toLowerCase();
+      const itemCat = (item.category || "").toLowerCase();
+      const itemDesc = (item.description || "").toLowerCase();
+      
+      const isIceCreamQuery = catLower.includes("ice cream") || catLower.includes("icecream") || catLower.includes("ice-cream") || catLower === "ice";
+      if (isIceCreamQuery) {
+        const isExplicitIceCream = 
+          itemName.includes("ice cream") || 
+          itemName.includes("icecream") || 
+          itemName.includes("sundae") || 
+          itemName.includes("kulfi") || 
+          itemName.includes("gelato") || 
+          itemName.includes("cone") || 
+          itemName.includes("scoop") || 
+          itemCat.includes("ice cream") || 
+          itemCat.includes("icecream");
 
-      if (isDessertCategory) {
-        if (!isSweetDish(item)) return false;
+        const isSavory = savoryExclusions.some(kw => itemName.includes(kw) || itemCat.includes(kw));
+        if (!isExplicitIceCream || isSavory) return false;
       } else {
-        const itemCatLower = (item.category || "").toLowerCase();
-        const itemNameLower = (item.name || "").toLowerCase();
+        const isDessertQuery = catLower.includes("dessert") || catLower.includes("desert") || catLower.includes("cake") || catLower.includes("pastry") || catLower.includes("waffle") || catLower.includes("sweet");
+        if (isDessertQuery) {
+          if (!isSweetDish(item)) return false;
+        } else {
+          // 3. Exact phrase match
+          let matches = itemName.includes(catLower) || itemCat.includes(catLower) || itemDesc.includes(catLower);
 
-        const isDirectMatch = itemCatLower.includes(catLower) || itemNameLower.includes(catLower);
-        const isCuratedCategory = ['best sellers', "today's specials", 'popular items', 'combos', 'breakfast', 'lunch', 'dinner', 'snacks'].some(c => catLower.includes(c));
+          // 4. Singular / Plural variation
+          if (!matches) {
+            let catSingular = catLower;
+            if (catLower.endsWith('es')) catSingular = catLower.slice(0, -2);
+            else if (catLower.endsWith('s')) catSingular = catLower.slice(0, -1);
+            matches = itemName.includes(catSingular) || itemCat.includes(catSingular) || itemDesc.includes(catSingular);
+          }
 
-        if (!isDirectMatch && !isCuratedCategory) {
-          return false;
+          // 5. Multi-word search: MUST match ALL significant keywords
+          if (!matches) {
+            const keywords = catLower.split(/[\s,&]+/).filter(k => k.length > 2);
+            if (keywords.length > 1) {
+              matches = keywords.every(kw => itemName.includes(kw) || itemCat.includes(kw) || itemDesc.includes(kw));
+            }
+          }
+
+          const isCuratedCategory = ['best sellers', "today's specials", 'popular items', 'combos', 'breakfast', 'lunch', 'dinner', 'snacks'].some(c => catLower.includes(c));
+
+          if (!matches && !isCuratedCategory) {
+            return false;
+          }
         }
       }
     }

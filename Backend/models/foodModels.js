@@ -15,6 +15,13 @@ const foodSchema = new mongoose.Schema({
     createdAt: { type: Date, default: Date.now }
 });
 
+// ⚡ PERFORMANCE INDEXES
+foodSchema.index({ restaurantId: 1 });
+foodSchema.index({ category: 1 });
+foodSchema.index({ isTopDish: 1 });
+foodSchema.index({ restaurantId: 1, category: 1 });
+foodSchema.index({ name: "text", description: "text", ingredients: "text" });
+
 const FoodModel = mongoose.models.food || mongoose.model("food", foodSchema);
 
 export default FoodModel;

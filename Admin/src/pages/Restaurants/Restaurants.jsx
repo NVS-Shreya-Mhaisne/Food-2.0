@@ -203,14 +203,14 @@ const Restaurants = ({ url }) => {
 
       {/* Add Restaurant Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 max-h-[90vh] overflow-y-auto animate-page-fade">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-page-fade">
+          <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 max-h-[90vh] overflow-y-auto animate-modal-pop">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
               <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <Store size={20} className="text-[#FF6B35]" /> Create Restaurant Entry
               </h3>
               <button
-                className="text-slate-400 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-800 p-1.5 rounded-xl hover:bg-slate-100 transition-transform duration-200 hover:rotate-90 cursor-pointer"
                 onClick={() => setShowAddModal(false)}
               >
                 <X size={20} />
@@ -346,7 +346,7 @@ const Restaurants = ({ url }) => {
                 </button>
                 <button
                   type="submit"
-                  className="bg-gradient-to-r from-[#FF6B35] to-[#FF8A5B] hover:from-[#E85522] hover:to-[#FF6B35] text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md shadow-orange-500/20 hover:shadow-orange-500/35 transition-all cursor-pointer inline-flex items-center gap-1.5"
+                  className="bg-gradient-to-r from-[#FF6B35] to-[#FF8A5B] hover:from-[#E85522] hover:to-[#FF6B35] text-white text-xs font-bold px-4.5 py-2 rounded-xl shadow-md shadow-orange-500/20 hover:shadow-orange-500/35 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer inline-flex items-center gap-1.5"
                 >
                   Save & Add Food Items <ArrowRight size={16} />
                 </button>
@@ -359,30 +359,32 @@ const Restaurants = ({ url }) => {
       {/* Restaurant Grid */}
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs text-center py-14 px-8 my-6">
+          <div className="w-8 h-8 border-3 border-[#FF6B35] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
           <p className="text-xs text-slate-500 font-semibold">Loading restaurant directory...</p>
         </div>
       ) : filteredRestaurants.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs text-center py-14 px-8 my-6 flex flex-col items-center justify-center gap-3">
-          <Store size={52} className="text-slate-300" />
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs text-center py-14 px-8 my-6 flex flex-col items-center justify-center gap-3 animate-slide-up">
+          <Store size={52} className="text-slate-300 animate-bounce-subtle" />
           <h3 className="text-lg font-extrabold text-slate-800">No Restaurants Registered</h3>
           <p className="text-xs text-slate-500 max-w-md">
             Create your first restaurant entry with rating, owner details, price range, and delivery options!
           </p>
           <button
             onClick={() => setShowAddModal(true)}
-            className="mt-2 bg-gradient-to-r from-[#FF6B35] to-[#FF8A5B] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md cursor-pointer inline-flex items-center gap-1.5"
+            className="mt-2 bg-gradient-to-r from-[#FF6B35] to-[#FF8A5B] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer inline-flex items-center gap-1.5"
           >
             <Plus size={18} /> Add Restaurant
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 my-2 mb-12">
-          {filteredRestaurants.map((restaurant) => {
+          {filteredRestaurants.map((restaurant, idx) => {
             const hasCoverImage = restaurant.image && restaurant.image.trim() !== "";
+            const staggerClass = `stagger-${(idx % 6) + 1}`;
             return (
               <div
                 key={restaurant._id}
-                className="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col group"
+                className={`bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:-translate-y-2 transition-all duration-300 overflow-hidden flex flex-col group animate-slide-up ${staggerClass}`}
               >
                 {/* Header Cover Banner */}
                 <div className="h-44 relative w-full overflow-hidden bg-slate-900">
@@ -390,10 +392,10 @@ const Restaurants = ({ url }) => {
                     <img
                       src={restaurant.image}
                       alt={restaurant.name}
-                      className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500 ease-out"
+                      className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700 ease-out"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-[#FF6B35] via-[#FF8A5B] to-slate-900 flex items-center justify-center">
+                    <div className="w-full h-full bg-gradient-to-br from-[#FF6B35] via-[#FF8A5B] to-slate-900 flex items-center justify-center group-hover:scale-105 transition-transform duration-500">
                       <Store size={48} className="text-white/40" />
                     </div>
                   )}
@@ -403,12 +405,12 @@ const Restaurants = ({ url }) => {
 
                   {/* Top Badges & Actions */}
                   <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
-                    <span className="inline-flex items-center gap-1 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full text-xs font-black text-[#FF6B35] shadow-md">
+                    <span className="inline-flex items-center gap-1 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full text-xs font-black text-[#FF6B35] shadow-md group-hover:scale-105 transition-transform">
                       <Star size={12} fill="#FF6B35" /> {restaurant.rating || "4.5"}
                     </span>
 
                     <button
-                      className="w-8 h-8 rounded-xl bg-red-500/80 hover:bg-red-600 text-white backdrop-blur-md flex items-center justify-center transition-all hover:scale-105 shadow-md cursor-pointer"
+                      className="w-8 h-8 rounded-xl bg-red-500/80 hover:bg-red-600 text-white backdrop-blur-md flex items-center justify-center transition-all hover:scale-110 hover:rotate-6 shadow-md cursor-pointer"
                       onClick={() => handleDeleteRestaurant(restaurant._id, restaurant.name)}
                       title="Delete Restaurant"
                     >
@@ -418,7 +420,7 @@ const Restaurants = ({ url }) => {
 
                   {/* Bottom Image Overlay Details */}
                   <div className="absolute bottom-3 left-3 right-3 z-10 flex flex-col">
-                    <h3 className="text-lg font-black text-white drop-shadow-md truncate leading-tight">
+                    <h3 className="text-lg font-black text-white drop-shadow-md truncate leading-tight group-hover:text-orange-200 transition-colors">
                       {restaurant.name}
                     </h3>
                     <div className="inline-flex items-center gap-1 text-xs text-slate-200 font-medium mt-0.5">
@@ -444,16 +446,16 @@ const Restaurants = ({ url }) => {
 
                   {/* Badges Row */}
                   <div className="flex flex-wrap gap-1.5">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60 hover:scale-105 transition-transform">
                       <Clock size={12} /> {restaurant.deliveryTime || "20-30 mins"}
                     </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200/60">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200/60 hover:scale-105 transition-transform">
                       {restaurant.priceRange || "Moderate (₹200 - ₹500)"}
                     </span>
                   </div>
 
                   {/* Added Items Counter Banner */}
-                  <div className="bg-gradient-to-r from-slate-50 to-orange-50/50 border border-slate-200/80 rounded-xl p-2.5 px-3.5 flex items-center justify-between">
+                  <div className="bg-gradient-to-r from-slate-50 to-orange-50/50 border border-slate-200/80 rounded-xl p-2.5 px-3.5 flex items-center justify-between group-hover:border-orange-200 transition-colors">
                     <div className="flex items-center gap-1.5">
                       <Utensils size={15} className="text-[#FF6B35]" />
                       <span className="text-xs font-bold text-slate-700">Added Dishes:</span>
@@ -467,13 +469,13 @@ const Restaurants = ({ url }) => {
                   <div className="flex gap-2 pt-1">
                     <button
                       onClick={() => handleAddFoodDirect(restaurant)}
-                      className="flex-1 bg-gradient-to-r from-[#FF6B35] to-[#FF8A5B] hover:from-[#E85522] hover:to-[#FF6B35] text-white text-xs font-bold py-2.5 px-3 rounded-xl shadow-md shadow-orange-500/20 hover:shadow-orange-500/40 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer inline-flex items-center justify-center gap-1.5"
+                      className="flex-1 bg-gradient-to-r from-[#FF6B35] to-[#FF8A5B] hover:from-[#E85522] hover:to-[#FF6B35] text-white text-xs font-bold py-2.5 px-3 rounded-xl shadow-md shadow-orange-500/20 hover:shadow-orange-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer inline-flex items-center justify-center gap-1.5"
                     >
                       <Plus size={15} /> Add Food Item
                     </button>
                     <button
                       onClick={() => handleViewFoodCatalog(restaurant._id)}
-                      className="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold py-2.5 px-3 rounded-xl transition-all duration-200 cursor-pointer border border-slate-200 hover:border-slate-300"
+                      className="bg-slate-100 hover:bg-slate-200 hover:text-[#FF6B35] text-slate-800 text-xs font-bold py-2.5 px-3 rounded-xl transition-all duration-200 cursor-pointer border border-slate-200 hover:border-slate-300"
                     >
                       Dishes ({restaurant.itemCount || 0})
                     </button>

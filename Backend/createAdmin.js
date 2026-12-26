@@ -1,3 +1,5 @@
+import dotenv from "dotenv";
+dotenv.config();
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import UserModel from "./models/UserModel.js";
@@ -8,14 +10,16 @@ const createAdmin = async () => {
     await connectDB();
 
     const email = "shreya@gmail.com";
+    const hashedPassword = await bcrypt.hash("patil", 10);
     const exists = await UserModel.findOne({ email });
 
     if (exists) {
-      console.log("Admin user already exists!");
+      exists.password = hashedPassword;
+      exists.isAdmin = true;
+      await exists.save();
+      console.log("✅ Admin user already exists - reset password to 'patil' and set isAdmin=true!");
       process.exit(0);
     }
-
-    const hashedPassword = await bcrypt.hash("patil", 10);
 
     const admin = await UserModel.create({
       name: "Shreya",
@@ -24,7 +28,7 @@ const createAdmin = async () => {
       isAdmin: true,
     });
 
-    console.log("✅ Admin user created:", admin);
+    console.log("✅ Admin user created successfully:", admin);
     process.exit(0);
   } catch (err) {
     console.error("❌ Error creating admin:", err);

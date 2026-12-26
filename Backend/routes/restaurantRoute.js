@@ -8,6 +8,7 @@ import authMiddleware from "../middleware/auth.js";
 import {
   addRestaurant,
   listRestaurants,
+  getNearbyRestaurants,
   getRestaurantById,
   removeRestaurant,
   updateRestaurant,
@@ -48,6 +49,7 @@ const upload = multer({ storage });
 
 restaurantRouter.post("/add", authMiddleware, adminAuth, upload.single("image"), addRestaurant);
 restaurantRouter.get("/list", listRestaurants);
+restaurantRouter.get("/nearby", getNearbyRestaurants);
 restaurantRouter.get("/popular", getPopularRestaurants);
 restaurantRouter.get("/:id", getRestaurantById);
 restaurantRouter.post("/remove", authMiddleware, adminAuth, removeRestaurant);

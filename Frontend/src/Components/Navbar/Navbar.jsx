@@ -14,8 +14,26 @@ import {
     LogOut, 
     MapPin,
     Menu as MenuIcon,
-    X
+    X,
+    Navigation,
+    Check
 } from 'lucide-react';
+
+const PUNE_AREAS = [
+  "All",
+  "Wakad",
+  "Baner",
+  "Hinjewadi",
+  "Kothrud",
+  "FC Road",
+  "Shivaji Nagar",
+  "Koregaon Park",
+  "Viman Nagar",
+  "Kalyani Nagar",
+  "Aundh",
+  "Camp",
+  "Hadapsar"
+];
 
 const Navbar = ({ setshowLogin, onOpenTracker, onOpenAbout }) => {
     const [activeTab, setActiveTab] = useState("Home");
@@ -26,6 +44,35 @@ const Navbar = ({ setshowLogin, onOpenTracker, onOpenAbout }) => {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const profileDropdownRef = useRef(null);
+
+    const [locationDropdownOpen, setLocationDropdownOpen] = useState(false);
+    const [selectedLocality, setSelectedLocality] = useState(() => {
+      return localStorage.getItem('cravely_locality') || 'All';
+    });
+    const locationDropdownRef = useRef(null);
+
+    const handleSelectLocality = (locality) => {
+      setSelectedLocality(locality);
+      localStorage.setItem('cravely_locality', locality);
+      setLocationDropdownOpen(false);
+      window.dispatchEvent(new CustomEvent('cravely_location_changed', { detail: { locality } }));
+    };
+
+    const handleDetectGps = () => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            setSelectedLocality("Wakad");
+            localStorage.setItem('cravely_locality', 'Wakad');
+            setLocationDropdownOpen(false);
+          },
+          (err) => {
+            setSelectedLocality("Wakad");
+            setLocationDropdownOpen(false);
+          }
+        );
+      }
+    };
     
     const [darkMode, setDarkMode] = useState(() => {
         const savedTheme = localStorage.getItem('theme');
@@ -75,6 +122,9 @@ const Navbar = ({ setshowLogin, onOpenTracker, onOpenAbout }) => {
             if (profileDropdownRef.current && !profileDropdownRef.current.contains(e.target)) {
                 setProfileDropdownOpen(false);
             }
+            if (locationDropdownRef.current && !locationDropdownRef.current.contains(e.target)) {
+                setLocationDropdownOpen(false);
+            }
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -116,9 +166,68 @@ const Navbar = ({ setshowLogin, onOpenTracker, onOpenAbout }) => {
                         </Link>
                     </motion.div>
 
-                    <div className="hidden sm:flex items-center gap-1.5 text-text-dark dark:text-[#a09a8e] border-l border-gray-200 dark:border-[#4a3833] pl-4">
-                        <MapPin className="w-3.5 h-3.5 text-primary" />
-                        <span className="text-[10px] font-bold tracking-widest font-mono uppercase">NEW YORK - 1101</span>
+                    {/* Interactive Pune Locality Selector */}
+                    <div className="relative" ref={locationDropdownRef}>
+                        <button
+                            type="button"
+                            onClick={() => setLocationDropdownOpen(!locationDropdownOpen)}
+                            className="hidden sm:flex items-center gap-1.5 text-text-dark dark:text-[#a09a8e] hover:text-primary dark:hover:text-primary border-l border-gray-200 dark:border-[#4a3833] pl-3 py-1 transition-all cursor-pointer group"
+                            title="Choose delivery locality"
+                        >
+                            <MapPin className="w-3.5 h-3.5 text-primary shrink-0 group-hover:animate-bounce" />
+                            <div className="flex flex-col text-left">
+                                <span className="text-[9px] font-bold text-gray-400 dark:text-[#7f796d] uppercase tracking-wider font-mono">Deliver to</span>
+                                <span className="text-[11px] font-bold text-text-dark dark:text-[#f4f1ea] leading-none group-hover:text-primary flex items-center gap-1">
+                                    {selectedLocality}, Pune
+                                    <span className="text-[9px] text-gray-400">▼</span>
+                                </span>
+                            </div>
+                        </button>
+
+                        {/* Location Dropdown Menu */}
+                        <AnimatePresence>
+                            {locationDropdownOpen && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                                    transition={{ duration: 0.15 }}
+                                    className="absolute left-0 top-full mt-2 w-64 bg-white dark:bg-[#2d211d] rounded-2xl shadow-xl border border-gray-150 dark:border-white/10 p-2.5 z-50 overflow-hidden"
+                                >
+                                    <div className="p-2 border-b border-gray-100 dark:border-white/5 mb-1.5 flex items-center justify-between">
+                                        <span className="text-xs font-bold text-text-dark dark:text-[#f4f1ea]">Select Delivery Area</span>
+                                        <button
+                                            onClick={handleDetectGps}
+                                            className="text-[10px] font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                                        >
+                                            <Navigation size={10} /> Use GPS
+                                        </button>
+                                    </div>
+
+                                    <div className="max-h-56 overflow-y-auto space-y-1">
+                                        {PUNE_AREAS.map((area) => (
+                                            <button
+                                                key={area}
+                                                onClick={() => handleSelectLocality(area)}
+                                                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-left transition-colors cursor-pointer ${
+                                                    selectedLocality === area
+                                                        ? 'bg-primary/10 text-primary font-bold'
+                                                        : 'text-text-dark dark:text-[#d3cfc4] hover:bg-gray-100 dark:hover:bg-white/5'
+                                                }`}
+                                            >
+                                                <div className="flex items-center gap-2">
+                                                    <MapPin size={12} className={selectedLocality === area ? "text-primary" : "text-gray-400"} />
+                                                    <span>{area}, Pune</span>
+                                                </div>
+                                                {selectedLocality === area && (
+                                                    <Check size={12} className="text-primary" />
+                                                )}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
                 </div>
 

@@ -132,43 +132,46 @@ const Orders = ({ url }) => {
 
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs text-center py-14 px-8 my-4">
+          <div className="w-8 h-8 border-3 border-[#FF6B35] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
           <p className="text-xs text-slate-500 font-semibold">Loading customer orders...</p>
         </div>
       ) : orders.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs text-center py-14 px-8 my-4 flex flex-col items-center justify-center gap-3">
-          <ShoppingBag size={48} className="text-slate-300" />
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs text-center py-14 px-8 my-4 flex flex-col items-center justify-center gap-3 animate-slide-up">
+          <ShoppingBag size={48} className="text-slate-300 animate-bounce-subtle" />
           <h3 className="text-lg font-extrabold text-slate-800">No Orders Yet</h3>
           <p className="text-xs text-slate-500 max-w-md">
             When customers place orders, they will appear here live with full details.
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-4">
           {orders.map((order, index) => {
             const restaurantNames = getUniqueRestaurants(order.items);
+            const staggerClass = `stagger-${(index % 8) + 1}`;
             return (
               <div
                 key={order._id || index}
-                className="bg-white border border-slate-200 border-l-4 border-l-[#FF6B35] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col gap-3"
+                className={`bg-white border border-slate-200 border-l-4 border-l-[#FF6B35] rounded-3xl p-4 sm:p-5 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 flex flex-col gap-3.5 animate-slide-up ${staggerClass}`}
               >
                 {/* Header Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-slate-100">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#FFF0EB] text-[#FF6B35] flex items-center justify-center shrink-0">
-                      <Package size={18} />
+                    <div className="w-9 h-9 rounded-xl bg-[#FFF0EB] text-[#FF6B35] flex items-center justify-center shrink-0 shadow-2xs">
+                      <Package size={19} className="animate-bounce-subtle" />
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-sm font-black text-slate-900">
                         Order #{order._id ? order._id.slice(-6).toUpperCase() : index + 1}
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
+                        className={`inline-flex items-center gap-1.5 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${
                           order.payment
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : 'bg-amber-50 text-amber-800 border-amber-200'
                         }`}
                       >
-                        <CreditCard size={11} /> {order.payment ? 'Paid' : 'Payment Pending'}
+                        <span className={`w-1.5 h-1.5 rounded-full ${order.payment ? 'bg-emerald-500 animate-live-dot' : 'bg-amber-500'}`}></span>
+                        <CreditCard size={11} /> {order.payment ? 'Paid Online' : 'Payment Pending'}
                       </span>
                       {order.date && (
                         <span className="text-[11px] text-slate-400 font-medium inline-flex items-center gap-1">
@@ -184,7 +187,7 @@ const Orders = ({ url }) => {
                       <select
                         onChange={(event) => statusHandler(event, order._id)}
                         value={order.status}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold border outline-none cursor-pointer ${getStatusStyle(order.status)}`}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border outline-none cursor-pointer transition-all shadow-2xs hover:scale-102 ${getStatusStyle(order.status)}`}
                       >
                         <option value="Food Processing">Food Processing</option>
                         <option value="Order Ready">Order Ready</option>
@@ -195,7 +198,7 @@ const Orders = ({ url }) => {
 
                     <button
                       onClick={() => handleDeleteOrder(order._id)}
-                      className="w-7.5 h-7.5 rounded-lg bg-red-50 text-red-500 hover:bg-red-500 hover:text-white border border-red-200 hover:border-red-500 flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white border border-red-200 hover:border-red-500 flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer shadow-2xs"
                       title="Delete Customer Order"
                     >
                       <Trash2 size={15} />
@@ -204,7 +207,7 @@ const Orders = ({ url }) => {
                 </div>
 
                 {/* 3-Column Body Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 p-3.5 bg-slate-50/80 rounded-xl border border-slate-100">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 bg-slate-50/70 rounded-2xl border border-slate-100/80">
                   {/* Col 1: Ordered Items & Restaurant Info */}
                   <div className="md:col-span-5 flex flex-col gap-1">
                     <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1">
@@ -215,11 +218,11 @@ const Orders = ({ url }) => {
                     <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1 mt-2">
                       <UtensilsIcon size={12} className="text-[#FF6B35]" /> Ordered Food Items ({order.items?.length || 0})
                     </span>
-                    <div className="flex flex-wrap gap-1 mt-0.5">
+                    <div className="flex flex-wrap gap-1.5 mt-0.5">
                       {order.items?.map((item, idx) => (
                         <span
                           key={idx}
-                          className="bg-white border border-slate-200 px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-800 inline-flex items-center gap-1"
+                          className="bg-white border border-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-800 inline-flex items-center gap-1 shadow-2xs hover:border-orange-200 transition-colors"
                         >
                           {item.name} <strong className="text-[#FF6B35] font-extrabold">x{item.quantity}</strong>
                         </span>
@@ -259,7 +262,7 @@ const Orders = ({ url }) => {
                       Total Payable
                     </span>
                     <div className="flex flex-col items-start md:items-end">
-                      <span className="text-lg font-black text-[#FF6B35]">₹{order.amount}</span>
+                      <span className="text-xl font-black text-[#FF6B35] drop-shadow-xs">₹{order.amount}</span>
                       <span className="text-[10px] text-slate-500 font-semibold">
                         {order.items?.length || 0} items ordered
                       </span>

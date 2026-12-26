@@ -99,6 +99,9 @@ const StoreContextProvider = (props) => {
   const [token, setToken] = useState(localStorage.getItem("token") || "");
   const [food_list, setFoodList] = useState([]);
   const [restaurantList, setRestaurantList] = useState([]);
+  const [selectedLocality, setSelectedLocality] = useState(() => {
+    return localStorage.getItem("cravely_locality") || "All";
+  });
   const [authModalState, setAuthModalState] = useState({
     isOpen: false,
     mode: 'login',
@@ -408,9 +411,10 @@ const StoreContextProvider = (props) => {
     }
   };
 
-  const fetchRestaurantList = async () => {
+  const fetchRestaurantList = async (customLocality) => {
+    const loc = customLocality || selectedLocality || "All";
     try {
-      const response = await axios.get(url + "/api/restaurant/list");
+      const response = await axios.get(`${url}/api/restaurant/list?locality=${encodeURIComponent(loc)}&sortBy=distance`);
       if (response.data.success) {
         setRestaurantList(response.data.data);
       }
@@ -418,6 +422,27 @@ const StoreContextProvider = (props) => {
       console.error("Fetch restaurant list error:", error);
     }
   };
+
+  const changeLocality = (locality) => {
+    if (!locality) return;
+    setSelectedLocality(locality);
+    localStorage.setItem("cravely_locality", locality);
+    fetchRestaurantList(locality);
+    window.dispatchEvent(new CustomEvent('cravely_location_changed', { detail: { locality } }));
+  };
+
+  // Listen for location changes from Navbar or GPS picker
+  useEffect(() => {
+    const handleLocationChange = (e) => {
+      const loc = e.detail?.locality;
+      if (loc && loc !== selectedLocality) {
+        setSelectedLocality(loc);
+        fetchRestaurantList(loc);
+      }
+    };
+    window.addEventListener('cravely_location_changed', handleLocationChange);
+    return () => window.removeEventListener('cravely_location_changed', handleLocationChange);
+  }, [selectedLocality, url]);
 
   const syncAndLoadCartData = async (userToken) => {
     if (!userToken) return;
@@ -612,6 +637,9 @@ const StoreContextProvider = (props) => {
     food_list,
     restaurantList,
     restaurants_list: restaurantList,
+    selectedLocality,
+    changeLocality,
+    fetchRestaurantList,
     cartItems,
     setcartItems,
     addToCart,

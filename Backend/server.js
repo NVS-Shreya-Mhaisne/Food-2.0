@@ -11,9 +11,11 @@ console.log("Cloudinary Loaded:", {
 });
 
 import express from "express";
+import mongoose from "mongoose";
 import cloudinary from "./config/cloudinary.js";
 import cors from "cors";
 import { connectDB } from "./config/db.js";
+import { errorHandler } from "./middleware/errorHandler.js";
 
 import foodRouter from "./routes/FoodRoute.js";
 import userRouter from "./routes/UseRoute.js";
@@ -21,12 +23,25 @@ import cartRouter from "./routes/cartRoute.js";
 import orderRouter from "./routes/orderRoute.js";
 import restaurantRouter from "./routes/restaurantRoute.js";
 import aiRouter from "./routes/aiRoute.js";
+import setupSwagger from "./config/swagger.js";
 
 console.log("Cloudinary test:", cloudinary.config().cloud_name);
 
 // App configuration
 const app = express();
-const port = process.env.PORT;
+const port = process.env.PORT || 5000;
+app.disable("x-powered-by");
+
+// Baseline security headers
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  next();
+});
+
+// Mount Swagger Documentation
+setupSwagger(app);
 
 // Dynamic CORS whitelist from .env
 const allowedOrigins = [
@@ -41,14 +56,14 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      callback(null, true);
+      callback(new Error("Not allowed by CORS"));
     }
   },
   methods: ["GET", "POST", "PUT", "DELETE"],
   credentials: true
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: "6mb" }));
 
 // Database connection
 connectDB();
@@ -67,6 +82,20 @@ app.use("/images", express.static("uploads"));
 app.get("/", (req, res) => {
   res.send("Cravely API Service Running 🚀");
 });
+
+app.get("/health", (req, res) => {
+  const dbStates = ["disconnected", "connected", "connecting", "disconnecting"];
+  const readyState = mongoose.connection.readyState;
+  const isHealthy = readyState === 1;
+  res.status(isHealthy ? 200 : 503).json({
+    status: isHealthy ? "ok" : "degraded",
+    dbState: dbStates[readyState] || "unknown",
+    uptimeSeconds: Math.floor(process.uptime())
+  });
+});
+
+// Centralized error handler (must be registered last)
+app.use(errorHandler);
 
 app.listen(port, () => {
   console.log(`Server Started on http://localhost:${port}`);

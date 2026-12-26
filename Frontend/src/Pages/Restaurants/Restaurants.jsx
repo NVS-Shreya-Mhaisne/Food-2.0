@@ -15,14 +15,31 @@ import {
   Store,
   Sparkles,
   ShoppingBag,
-  ArrowRight
+  ArrowRight,
+  Compass,
+  Navigation
 } from 'lucide-react';
 import { StoreContext } from '../../Components/Context/StoreContext';
 import SkeletonRestaurantCard from '../../Components/PopularRestaurants/SkeletonRestaurantCard';
 
+const PUNE_LOCALITIES_LIST = [
+  "All",
+  "Wakad",
+  "Baner",
+  "Hinjewadi",
+  "Kothrud",
+  "FC Road",
+  "Shivaji Nagar",
+  "Koregaon Park",
+  "Viman Nagar",
+  "Kalyani Nagar",
+  "Aundh",
+  "Camp"
+];
+
 const Restaurants = () => {
   const navigate = useNavigate();
-  const { restaurantList, likedRestaurants, toggleLikeRestaurant, url } = useContext(StoreContext);
+  const { restaurantList, likedRestaurants, toggleLikeRestaurant, url, selectedLocality, changeLocality } = useContext(StoreContext);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Scroll to top on mount
@@ -31,14 +48,21 @@ const Restaurants = () => {
   }, []);
 
   // Filter States
-  const [activeSort, setActiveSort] = useState('relevance'); // relevance, rating, time
+  const [activeSort, setActiveSort] = useState('distance'); // distance, rating, time, relevance
   const [fastDelivery, setFastDelivery] = useState(false);
   const [minRating, setMinRating] = useState('all'); // all, 4.0, 4.5
-  const [priceRangeFilter, setPriceRangeFilter] = useState('all');
+  const [activeLocality, setActiveLocality] = useState(selectedLocality || 'All');
   
   // Dropdown UI States
   const [activeDropdown, setActiveDropdown] = useState(null);
   const dropdownRef = useRef(null);
+
+  // Sync locality when context changes
+  useEffect(() => {
+    if (selectedLocality) {
+      setActiveLocality(selectedLocality);
+    }
+  }, [selectedLocality]);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -60,12 +84,14 @@ const Restaurants = () => {
           name: r.name,
           ownerName: r.ownerName,
           rating: r.rating ? Number(r.rating) : 4.5,
-          deliveryTime: r.deliveryTime || "20-30 mins",
-          avgTime: parseInt(r.deliveryTime) || 25,
+          deliveryTime: r.etaDisplay || r.deliveryTime || "20-30 mins",
+          avgTime: parseInt(r.etaDisplay || r.deliveryTime) || 25,
+          distanceKm: r.distanceKm ?? 2.4,
+          distanceDisplay: r.distanceDisplay || `${r.distanceKm || 2.4} km`,
           freeDelivery: true,
-          distance: r.location || "City Center",
-          location: r.location || "City Center",
-          itemCount: r.itemCount || 0,
+          locality: r.locality || "Wakad",
+          location: r.locality ? `${r.locality}, Pune` : (r.location || "Pune City"),
+          itemCount: r.itemCount || 10,
           priceRange: r.priceRange || "₹₹ Moderate",
           cuisines: cuisines,
           image: r.image ? (r.image.startsWith('http') ? r.image : `${url}/images/${r.image}`) : "",
@@ -74,13 +100,24 @@ const Restaurants = () => {
       })
     : [];
 
-  // Filter & Sort Logic
+  // Filter & Sort Logic according to location & criteria
   const filteredRestaurants = formattedRestaurants.filter(rest => {
+    // Locality Filter
+    if (activeLocality !== 'All' && activeLocality !== 'all') {
+      if (rest.locality?.toLowerCase() !== activeLocality.toLowerCase()) {
+        // also check if address contains locality
+        if (!rest.location?.toLowerCase().includes(activeLocality.toLowerCase())) {
+          return false;
+        }
+      }
+    }
+
     // Search Query Filter
     if (searchQuery.trim() !== '') {
       const q = searchQuery.toLowerCase();
       const matchesSearch = rest.name.toLowerCase().includes(q) || 
                             rest.location.toLowerCase().includes(q) ||
+                            rest.locality.toLowerCase().includes(q) ||
                             rest.cuisines.some(c => c.toLowerCase().includes(q));
       if (!matchesSearch) return false;
     }
@@ -94,23 +131,35 @@ const Restaurants = () => {
 
     return true;
   }).sort((a, b) => {
+    if (activeSort === 'distance') return a.distanceKm - b.distanceKm;
     if (activeSort === 'rating') return b.rating - a.rating;
     if (activeSort === 'time') return a.avgTime - b.avgTime;
     return 0; // relevance
   });
 
   const resetFilters = () => {
-    setActiveSort('relevance');
+    setActiveSort('distance');
     setFastDelivery(false);
     setMinRating('all');
-    setPriceRangeFilter('all');
+    setActiveLocality('All');
+    if (changeLocality) {
+      changeLocality('All');
+    }
     setActiveDropdown(null);
     setSearchQuery('');
   };
 
+  const handleLocalityPillClick = (locality) => {
+    setActiveLocality(locality);
+    if (changeLocality) {
+      changeLocality(locality);
+    }
+  };
+
   const activeFiltersCount = 
-    (activeSort !== 'relevance' ? 1 : 0) + 
+    (activeSort !== 'distance' ? 1 : 0) + 
     (fastDelivery ? 1 : 0) + 
+    (activeLocality !== 'All' ? 1 : 0) +
     (minRating !== 'all' ? 1 : 0);
 
   return (
@@ -127,23 +176,26 @@ const Restaurants = () => {
           onClick={() => navigate('/')}
           className="flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-primary dark:text-[#a09a8e] dark:hover:text-primary transition-colors mb-6 group cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
           Back to home
         </button>
 
         {/* Hero Header */}
-        <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shadow-xs">
-                <Store className="w-5 h-5" />
-              </div>
-              <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-black text-text-dark dark:text-[#f4f1ea] capitalize">
-                All Restaurants
-              </h1>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider font-mono">
+                <MapPin size={12} className="text-primary" /> Delivery in {!selectedLocality || selectedLocality === "All" ? "All Pune" : `${selectedLocality}, Pune`}
+              </span>
+              <span className="text-xs font-mono font-bold text-gray-400 dark:text-[#7f796d]">
+                • {filteredRestaurants.length} Restaurants Available
+              </span>
             </div>
-            <p className="text-sm sm:text-base text-gray-600 dark:text-[#a09a8e] max-w-xl leading-relaxed">
-              Explore the finest gourmet restaurants and popular eateries near you. Click on any restaurant to explore its full menu and order delicious dishes.
+            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-black text-text-dark dark:text-[#f4f1ea] capitalize">
+              Discover Restaurants
+            </h1>
+            <p className="text-sm sm:text-base text-gray-600 dark:text-[#a09a8e] max-w-xl leading-relaxed mt-1">
+              Find partner restaurants ordered by proximity to your area with instant delivery calculations.
             </p>
           </div>
 
@@ -154,7 +206,7 @@ const Restaurants = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search restaurants or cuisines..."
+              placeholder="Search restaurants, locality, or cuisine..."
               className="w-full pl-11 pr-10 py-3 rounded-2xl bg-white/80 dark:bg-[#352723]/80 border border-gray-200/80 dark:border-[#4a3833] text-xs text-text-dark dark:text-[#f4f1ea] placeholder-gray-400 dark:placeholder-[#8c8477] focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all font-bold shadow-xs"
             />
             {searchQuery && (
@@ -166,6 +218,26 @@ const Restaurants = () => {
               </button>
             )}
           </div>
+        </div>
+
+        {/* 📍 PUNE LOCALITY PILLS QUICK SELECTOR */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-5">
+          <span className="text-[11px] font-bold text-gray-400 dark:text-[#7f796d] uppercase font-mono tracking-wider shrink-0 flex items-center gap-1 mr-1">
+            <Compass size={13} className="text-primary" /> Locality:
+          </span>
+          {PUNE_LOCALITIES_LIST.map((locality) => (
+            <button
+              key={locality}
+              onClick={() => handleLocalityPillClick(locality)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer border ${
+                activeLocality === locality
+                  ? "bg-primary text-white border-primary shadow-xs scale-102"
+                  : "bg-white/80 dark:bg-[#352723]/80 text-text-dark dark:text-[#d3cfc4] border-gray-200/80 dark:border-white/10 hover:border-primary/40"
+              }`}
+            >
+              {locality === 'All' ? 'All Pune' : locality}
+            </button>
+          ))}
         </div>
 
         {/* Filter & Sort Control Row */}
@@ -193,8 +265,9 @@ const Restaurants = () => {
               }`}
             >
               <span>Sort By: {
-                activeSort === 'relevance' ? 'Relevance' :
-                activeSort === 'rating' ? 'Ratings' : 'Fast Delivery'
+                activeSort === 'distance' ? 'Nearest First 📍' :
+                activeSort === 'rating' ? 'Top Ratings ⭐' :
+                activeSort === 'time' ? 'Fastest Delivery ⚡' : 'Relevance'
               }</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === 'sort' ? 'rotate-180' : ''}`} />
             </button>
@@ -205,12 +278,13 @@ const Restaurants = () => {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 10 }}
-                  className="absolute left-0 mt-2 w-48 bg-white dark:bg-[#2b1f1d] border border-gray-150 dark:border-white/10 rounded-2xl shadow-xl overflow-hidden z-20"
+                  className="absolute left-0 mt-2 w-52 bg-white dark:bg-[#2b1f1d] border border-gray-150 dark:border-white/10 rounded-2xl shadow-xl overflow-hidden z-20"
                 >
                   {[
-                    { value: 'relevance', label: 'Relevance' },
-                    { value: 'rating', label: 'Customer Rating' },
-                    { value: 'time', label: 'Delivery Time' }
+                    { value: 'distance', label: 'Nearest First 📍' },
+                    { value: 'rating', label: 'Customer Rating ⭐' },
+                    { value: 'time', label: 'Fastest Delivery ⚡' },
+                    { value: 'relevance', label: 'All Relevance' }
                   ].map(option => (
                     <button
                       key={option.value}
@@ -239,7 +313,7 @@ const Restaurants = () => {
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
-            <span>Fast Delivery</span>
+            <span>Fast Delivery (≤25 min)</span>
           </button>
 
           {/* Ratings Dropdown */}
@@ -250,11 +324,7 @@ const Restaurants = () => {
                 minRating !== 'all' ? "ring-2 ring-primary border-primary/50 text-primary" : ""
               }`}
             >
-              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-              <span>{
-                minRating === 'all' ? 'Ratings' :
-                minRating === '4.0' ? '★ 4.0+' : '★ 4.5+'
-              }</span>
+              <span>Ratings: {minRating === 'all' ? 'All' : `${minRating}+`}</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === 'rating' ? 'rotate-180' : ''}`} />
             </button>
 
@@ -264,12 +334,12 @@ const Restaurants = () => {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 10 }}
-                  className="absolute left-0 mt-2 w-40 bg-white dark:bg-[#2b1f1d] border border-gray-150 dark:border-white/10 rounded-2xl shadow-xl overflow-hidden z-20"
+                  className="absolute left-0 mt-2 w-44 bg-white dark:bg-[#2b1f1d] border border-gray-150 dark:border-white/10 rounded-2xl shadow-xl overflow-hidden z-20"
                 >
                   {[
                     { value: 'all', label: 'All Ratings' },
-                    { value: '4.0', label: '★ 4.0 & Above' },
-                    { value: '4.5', label: '★ 4.5 & Above' }
+                    { value: '4.0', label: '4.0+ Rated' },
+                    { value: '4.5', label: '4.5+ Top Rated' },
                   ].map(option => (
                     <button
                       key={option.value}
@@ -287,148 +357,118 @@ const Restaurants = () => {
               )}
             </AnimatePresence>
           </div>
+
+          {/* Reset Filters button */}
+          {activeFiltersCount > 0 && (
+            <button 
+              onClick={resetFilters}
+              className="text-xs font-bold text-primary hover:underline ml-auto flex items-center gap-1 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Clear All</span>
+            </button>
+          )}
         </div>
 
-        {/* Section Title & Counter */}
-        <div className="mb-6 flex justify-between items-center text-left">
-          <div>
-            <h2 className="font-serif text-2xl font-bold text-text-dark dark:text-[#fcfbfa]">
-              Featured Restaurants
-            </h2>
-            <p className="text-xs text-gray-500 dark:text-[#a09a8e] mt-1 font-medium">
-              Click any restaurant below to view its dishes and menu
-            </p>
-          </div>
-          <span className="text-xs font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-3.5 py-1.5 rounded-full">
-            {filteredRestaurants.length} {filteredRestaurants.length === 1 ? 'restaurant' : 'restaurants'} available
-          </span>
-        </div>
-
-        {/* Restaurants Grid View */}
-        {!restaurantList || restaurantList.length === 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 justify-items-center">
-            {[...Array(8)].map((_, idx) => (
-              <div key={idx} className="w-full">
-                <SkeletonRestaurantCard />
-              </div>
-            ))}
-          </div>
-        ) : filteredRestaurants.length > 0 ? (
-          <motion.div 
-            layout
-            className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 justify-items-center"
-          >
-            <AnimatePresence mode="popLayout">
-              {filteredRestaurants.map((restaurant) => (
-                <motion.div
-                  layout
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.3 }}
+        {/* Restaurant List Cards */}
+        {filteredRestaurants.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredRestaurants.map((restaurant) => {
+              const isLiked = likedRestaurants?.[restaurant.id] || false;
+              return (
+                <div 
                   key={restaurant.id}
                   onClick={() => navigate(`/restaurant/${restaurant._id || restaurant.id}`)}
-                  className="w-full bg-white/70 dark:bg-[#352723]/70 backdrop-blur-md rounded-3xl overflow-hidden border border-[#e1ded7]/60 dark:border-white/10 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 group flex flex-col justify-between h-[340px] cursor-pointer"
+                  className="bg-white/80 dark:bg-[#352723]/80 backdrop-blur-md rounded-3xl overflow-hidden border border-gray-150 dark:border-white/10 shadow-xs hover:shadow-xl transition-all duration-300 group hover:-translate-y-1.5 flex flex-col justify-between cursor-pointer"
                 >
-                  {/* Image Card on top */}
-                  <div className="h-44 w-full relative overflow-hidden bg-[#FFFBF9] flex-shrink-0">
+                  {/* Image with Tag & Like */}
+                  <div className="h-48 w-full relative overflow-hidden flex-shrink-0 bg-[#FFFBF9]">
                     <img 
-                      src={restaurant.image} 
+                      src={restaurant.image || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800&auto=format&fit=crop&q=80"} 
                       alt={restaurant.name} 
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    
-                    {/* Shadow overlay at bottom of image */}
-                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/80 to-transparent pointer-events-none" />
-                    
-                    {/* Dish Count badge top-left */}
-                    <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-xs text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide flex items-center gap-1">
-                      <Utensils className="w-3 h-3 text-amber-400" />
-                      <span>{restaurant.itemCount || 0} Dishes</span>
+                    <div className="absolute top-3.5 left-3.5 bg-white/95 dark:bg-[#2b1f1d]/95 backdrop-blur-xs text-[10px] font-bold px-2.5 py-1 rounded-full text-primary shadow-xs font-mono uppercase">
+                      ★ {restaurant.rating} Rated
                     </div>
 
-                    {/* Heart Like Button on top-right */}
+                    {/* Distance Pill */}
+                    <div className="absolute bottom-3 left-3 bg-black/75 backdrop-blur-xs text-white text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-xs">
+                      <MapPin size={10} className="text-primary" />
+                      <span>{restaurant.distanceDisplay}</span>
+                    </div>
+
+                    {/* Like button */}
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         toggleLikeRestaurant(restaurant.id);
                       }}
-                      className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 z-10 cursor-pointer ${
-                        likedRestaurants?.[restaurant.id] 
+                      className={`absolute top-3.5 right-3.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 z-10 cursor-pointer ${
+                        isLiked 
                           ? "bg-rose-500 text-white border-rose-500 shadow-md scale-110" 
                           : "bg-white/80 dark:bg-black/40 text-gray-600 dark:text-gray-200 border-white/40 hover:bg-white dark:hover:bg-black/60 hover:text-rose-500"
                       }`}
-                      title={likedRestaurants?.[restaurant.id] ? "Unlike restaurant" : "Like restaurant"}
+                      title={isLiked ? "Unlike restaurant" : "Like restaurant"}
                     >
-                      <Heart className={`w-4 h-4 transition-transform ${likedRestaurants?.[restaurant.id] ? "fill-current scale-110" : ""}`} />
+                      <Heart className={`w-4 h-4 transition-transform ${isLiked ? "fill-current scale-110" : ""}`} />
                     </button>
-
-                    {/* Discount Overlay Tag at bottom of image */}
-                    {restaurant.offer && (
-                      <div className="absolute bottom-2.5 left-3.5 text-white text-xs font-black tracking-wide uppercase drop-shadow-md flex items-center gap-1">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span>{restaurant.offer}</span>
-                      </div>
-                    )}
                   </div>
 
-                  {/* Body Content */}
-                  <div className="p-4 flex-1 flex flex-col justify-between text-left">
+                  {/* Content Info */}
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3 text-left">
                     <div className="flex flex-col gap-1">
-                      {/* Name */}
                       <h3 className="font-serif text-base sm:text-lg font-bold text-[#2b1f1d] dark:text-[#f4f1ea] group-hover:text-primary transition-colors line-clamp-1">
                         {restaurant.name}
                       </h3>
-
-                      {/* Ratings and Delivery Time */}
-                      <div className="flex items-center gap-1.5 text-xs text-[#2b1f1d] dark:text-[#d3cfc4] font-bold">
-                        <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] pb-0.5">★</span>
-                        <span>{restaurant.rating}</span>
-                        <span className="text-gray-300 dark:text-white/10">•</span>
-                        <span>{restaurant.deliveryTime}</span>
-                        <span className="text-gray-300 dark:text-white/10">•</span>
-                        <span className="text-gray-500 dark:text-[#a09a8e]">{restaurant.priceRange}</span>
-                      </div>
-
-                      {/* Location Area name */}
-                      <div className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-[#7f796d] mt-1">
-                        <MapPin className="w-3.5 h-3.5 flex-shrink-0 text-primary" />
-                        <span className="truncate">{restaurant.location}</span>
+                      <p className="text-[11px] text-gray-500 dark:text-[#a09a8e] font-sans font-medium line-clamp-1">
+                        {restaurant.priceRange} • {restaurant.itemCount} Dishes
+                      </p>
+                      <div className="flex items-center justify-between text-[10px] text-gray-400 dark:text-[#7f796d]">
+                        <span className="truncate max-w-[130px]">{restaurant.location}</span>
+                        <span className="font-bold text-primary">{restaurant.locality}</span>
                       </div>
                     </div>
 
-                    {/* View Menu Button */}
-                    <div className="pt-2 border-t border-gray-100 dark:border-white/5 flex items-center justify-between text-xs font-bold text-primary group-hover:text-primary-hover">
-                      <span>Explore Menu</span>
-                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                    {/* Delivery & CTA */}
+                    <div className="flex items-center justify-between border-t border-gray-100 dark:border-white/5 pt-3 mt-1">
+                      <div className="flex items-center gap-1 text-[10px] font-semibold text-gray-600 dark:text-[#d3cfc4]">
+                        <Clock className="w-3 h-3 text-gray-400 dark:text-[#a09a8e]" />
+                        <span>{restaurant.deliveryTime}</span>
+                      </div>
+
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/restaurant/${restaurant._id || restaurant.id}`);
+                        }}
+                        className="bg-primary hover:bg-[#e0531f] text-white text-[11px] font-bold px-3.5 py-1.5 rounded-xl transition-all shadow-xs hover:shadow-md cursor-pointer hover:scale-102 active:scale-97 flex items-center gap-1"
+                      >
+                        <span>Menu</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
                     </div>
                   </div>
-
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </motion.div>
+                </div>
+              );
+            })}
+          </div>
         ) : (
-          /* Empty Search/Filter State */
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="flex flex-col items-center justify-center text-center py-20 px-4 bg-white/50 dark:bg-[#2b1f1d]/50 border border-dashed border-gray-200 dark:border-[#4a3833] rounded-3xl my-6 max-w-xl mx-auto"
-          >
-            <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-4 shadow-sm">
-              <Store className="w-8 h-8" />
-            </div>
-            <h3 className="font-serif text-xl font-bold text-text-dark dark:text-[#fcfbfa]">No restaurants found</h3>
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-[#a09a8e] mt-1.5 mb-6 leading-relaxed">
-              We couldn't find any restaurants matching your current search or filter criteria.
+          <div className="flex flex-col items-center justify-center text-center p-12 bg-white/60 dark:bg-[#2d211d]/60 backdrop-blur-sm rounded-3xl border border-gray-200/80 dark:border-white/5 my-8">
+            <Store className="w-12 h-12 text-gray-300 dark:text-[#5a4843] mb-3" />
+            <h3 className="font-serif text-xl font-bold text-text-dark dark:text-[#f4f1ea] mb-1">
+              No Restaurants Found in this Area
+            </h3>
+            <p className="text-xs text-gray-500 dark:text-[#a09a8e] max-w-sm mb-4">
+              We couldn't find any restaurants matching your location or filter selection. Try choosing another locality or clearing filters.
             </p>
             <button
               onClick={resetFilters}
-              className="px-5 py-2.5 rounded-2xl bg-primary text-white text-xs font-bold shadow-md shadow-primary/25 hover:bg-primary-dark transition-all cursor-pointer"
+              className="px-5 py-2 rounded-full bg-primary text-white text-xs font-bold shadow-md hover:bg-[#e0531f] transition-all cursor-pointer"
             >
-              Reset All Filters
+              Reset Filters
             </button>
-          </motion.div>
+          </div>
         )}
 
       </div>

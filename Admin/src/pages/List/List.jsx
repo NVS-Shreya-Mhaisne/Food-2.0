@@ -337,157 +337,228 @@ const List = ({ url }) => {
 
           {/* Table Body */}
           <div className="divide-y divide-slate-100">
-            {filteredList.map((item) => (
-              <div
-                key={item._id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center px-5 py-3.5 hover:bg-slate-50/80 transition-colors duration-150"
-              >
-                {/* Dish Info */}
-                <div className="md:col-span-3 flex items-center gap-3">
-                  <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-slate-200 shrink-0 bg-slate-50">
-                    <img src={getImageUrl(item.image)} alt={item.name} className="w-full h-full object-cover" />
-                    {item.isTopDish && (
-                      <span
-                        className="absolute top-1 right-1 bg-white rounded-full p-0.5 shadow-xs"
-                        title="Restaurant Top Dish (Bestseller)"
-                      >
-                        <Star size={12} fill="#FF6B35" color="#FF6B35" />
+            {filteredList.map((item, idx) => {
+              const staggerClass = `stagger-${(idx % 8) + 1}`;
+              return (
+                <div
+                  key={item._id}
+                  className={`p-4 md:px-5 md:py-3.5 hover:bg-[#FFF8F5]/60 hover:shadow-2xs transition-all duration-200 animate-slide-up ${staggerClass}`}
+                >
+                  {/* Desktop Grid (>= md) */}
+                  <div className="hidden md:grid grid-cols-12 gap-3 items-center">
+                    {/* Dish Info */}
+                    <div className="col-span-3 flex items-center gap-3 group">
+                      <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-slate-200 shrink-0 bg-slate-50 shadow-xs group-hover:scale-105 transition-transform">
+                        <img src={getImageUrl(item.image)} alt={item.name} className="w-full h-full object-cover" />
+                        {item.isTopDish && (
+                          <span
+                            className="absolute top-1 right-1 bg-white rounded-full p-0.5 shadow-xs animate-bounce-subtle"
+                            title="Restaurant Top Dish (Bestseller)"
+                          >
+                            <Star size={12} fill="#FF6B35" color="#FF6B35" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <p className="text-xs font-bold text-slate-900 leading-tight group-hover:text-[#FF6B35] transition-colors truncate">{item.name}</p>
+                        {item.isTopDish && (
+                          <span className="text-[10px] font-extrabold text-[#FF6B35] flex items-center gap-0.5 mt-0.5">
+                            <Star size={10} fill="#FF6B35" /> Bestseller
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Restaurant Details Column */}
+                    <div className="col-span-2 flex flex-col gap-0.5 min-w-0">
+                      <span className="text-xs font-bold text-slate-900 inline-flex items-center gap-1.5 truncate">
+                        <Store size={14} className="text-[#FF6B35] shrink-0" />
+                        <span className="truncate">{item.restaurantName || "Cravely Kitchen"}</span>
                       </span>
-                    )}
-                  </div>
-                  <div className="flex flex-col">
-                    <p className="text-xs font-bold text-slate-900 leading-tight">{item.name}</p>
-                    {item.isTopDish && (
-                      <span className="text-[10px] font-extrabold text-[#FF6B35] flex items-center gap-0.5 mt-0.5">
-                        <Star size={10} fill="#FF6B35" /> Bestseller
+                      {item.restaurantLocation && (
+                        <span className="text-[11px] text-slate-500 inline-flex items-center gap-1 truncate">
+                          <MapPin size={11} className="shrink-0" />
+                          <span className="truncate">{item.restaurantLocation}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Category & Details Column */}
+                    <div className="col-span-2 flex flex-col gap-1 min-w-0">
+                      <span className="text-xs font-semibold text-slate-700 inline-flex items-center gap-1">
+                        <Tag size={12} className="text-slate-400 shrink-0" /> {item.category}
                       </span>
-                    )}
-                  </div>
-                </div>
+                      {item.ingredients && (
+                        <p className="text-[11px] text-slate-500 line-clamp-1 leading-tight" title={item.ingredients}>
+                          {item.ingredients}
+                        </p>
+                      )}
+                    </div>
 
-                {/* Restaurant Details Column */}
-                <div className="md:col-span-2 flex flex-col gap-0.5">
-                  <span className="text-xs font-bold text-slate-900 inline-flex items-center gap-1.5">
-                    <Store size={14} className="text-[#FF6B35] shrink-0" />
-                    <span className="truncate">{item.restaurantName || "Cravely Kitchen"}</span>
-                  </span>
-                  {item.restaurantLocation && (
-                    <span className="text-[11px] text-slate-500 inline-flex items-center gap-1">
-                      <MapPin size={11} className="shrink-0" />
-                      <span className="truncate">{item.restaurantLocation}</span>
-                    </span>
-                  )}
-                </div>
+                    {/* Original Price */}
+                    <div className="col-span-1">
+                      <span className="text-xs font-extrabold text-slate-900">₹{item.price}</span>
+                    </div>
 
-                {/* Category & Details Column */}
-                <div className="md:col-span-2 flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-slate-700 inline-flex items-center gap-1">
-                    <Tag size={12} className="text-slate-400" /> {item.category}
-                  </span>
-                  {item.ingredients && (
-                    <p className="text-[11px] text-slate-500 line-clamp-2 leading-tight" title={item.ingredients}>
-                      {item.ingredients}
-                    </p>
-                  )}
-                </div>
+                    {/* Manage Discount Column */}
+                    <div className="col-span-1 flex items-center">
+                      {editingDiscountId === item._id ? (
+                        <div className="flex items-center gap-1 animate-modal-pop">
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            placeholder="%"
+                            value={tempDiscount}
+                            onChange={(e) => setTempDiscount(e.target.value)}
+                            className="w-12 px-1.5 py-1 rounded-lg border border-[#FF6B35] text-xs font-bold outline-none"
+                          />
+                          <button
+                            onClick={() => handleApplyDiscount(item._id)}
+                            className="bg-emerald-500 text-white w-6 h-6 rounded-lg flex items-center justify-center cursor-pointer hover:bg-emerald-600 transition-colors"
+                            title="Save Discount"
+                          >
+                            <Check size={13} />
+                          </button>
+                          <button
+                            onClick={() => setEditingDiscountId(null)}
+                            className="bg-slate-200 text-slate-600 w-6 h-6 rounded-lg flex items-center justify-center cursor-pointer hover:bg-slate-300 transition-colors"
+                            title="Cancel"
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setEditingDiscountId(item._id);
+                            setTempDiscount(item.discount || '');
+                          }}
+                          className="bg-[#FFF0EB] text-[#FF6B35] border border-[#FFD4C4] hover:bg-[#FF6B35] hover:text-white px-2 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-0.5 transition-all cursor-pointer hover:scale-105"
+                          title="Quick edit discount"
+                        >
+                          <Percent size={10} /> {item.discount > 0 ? `${item.discount}%` : 'Add'}
+                        </button>
+                      )}
+                    </div>
 
-                {/* Original Price */}
-                <div className="md:col-span-1">
-                  <span className="text-xs font-extrabold text-slate-900">₹{item.price}</span>
-                </div>
+                    {/* After Discount Price */}
+                    <div className="col-span-1 flex items-center">
+                      {item.discount > 0 ? (
+                        <div className="flex flex-col">
+                          <span className="text-sm font-extrabold text-[#FF6B35]">₹{getDiscountedPrice(item)}</span>
+                          <span className="text-[10px] font-bold text-emerald-600">
+                            {item.discount}% OFF
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-xs font-semibold text-slate-500">₹{item.price}</span>
+                      )}
+                    </div>
 
-                {/* Manage Discount Column */}
-                <div className="md:col-span-1 flex items-center">
-                  {editingDiscountId === item._id ? (
-                    <div className="flex items-center gap-1">
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        placeholder="%"
-                        value={tempDiscount}
-                        onChange={(e) => setTempDiscount(e.target.value)}
-                        className="w-12 px-1.5 py-1 rounded-lg border border-[#FF6B35] text-xs font-bold outline-none"
-                      />
+                    {/* ACTION COLUMN: Edit, Add Similar, and Delete Buttons */}
+                    <div className="col-span-2 flex items-center justify-end gap-1.5 pr-1">
                       <button
-                        onClick={() => handleApplyDiscount(item._id)}
-                        className="bg-emerald-500 text-white w-6 h-6 rounded-lg flex items-center justify-center cursor-pointer hover:bg-emerald-600"
-                        title="Save Discount"
+                        onClick={() => handleOpenEditModal(item)}
+                        className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white hover:scale-110 active:scale-95 flex items-center justify-center transition-all duration-150 cursor-pointer shadow-xs"
+                        title="Edit Food Details"
                       >
-                        <Check size={13} />
+                        <Pencil size={14} />
                       </button>
+
                       <button
-                        onClick={() => setEditingDiscountId(null)}
-                        className="bg-slate-200 text-slate-600 w-6 h-6 rounded-lg flex items-center justify-center cursor-pointer hover:bg-slate-300"
-                        title="Cancel"
+                        onClick={() => navigate('/add', {
+                          state: {
+                            selectedRestaurantId: item.restaurantId?._id || item.restaurantId,
+                            selectedRestaurantName: item.restaurantName
+                          }
+                        })}
+                        className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white hover:scale-110 active:scale-95 flex items-center justify-center transition-all duration-150 cursor-pointer shadow-xs"
+                        title={`Add New Dish for "${item.restaurantName || 'this restaurant'}"`}
                       >
-                        <X size={13} />
+                        <Plus size={15} />
+                      </button>
+
+                      <button
+                        onClick={() => removeFood(item._id, item.name)}
+                        className="w-8 h-8 rounded-xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white hover:scale-110 active:scale-95 flex items-center justify-center transition-all duration-150 cursor-pointer shadow-xs"
+                        title="Delete Food Item"
+                      >
+                        <Trash2 size={14} />
                       </button>
                     </div>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        setEditingDiscountId(item._id);
-                        setTempDiscount(item.discount || '');
-                      }}
-                      className="bg-[#FFF0EB] text-[#FF6B35] border border-[#FFD4C4] hover:bg-[#FF6B35] hover:text-white px-2 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-0.5 transition-all cursor-pointer"
-                      title="Quick edit discount"
-                    >
-                      <Percent size={10} /> {item.discount > 0 ? `${item.discount}%` : 'Add'}
-                    </button>
-                  )}
-                </div>
+                  </div>
 
-                {/* After Discount Price */}
-                <div className="md:col-span-1 flex items-center">
-                  {item.discount > 0 ? (
-                    <div className="flex flex-col">
-                      <span className="text-sm font-extrabold text-[#FF6B35]">₹{getDiscountedPrice(item)}</span>
-                      <span className="text-[10px] font-bold text-emerald-600">
-                        {item.discount}% OFF
-                      </span>
+                  {/* Mobile & Tablet Card Layout (< md) */}
+                  <div className="flex md:hidden flex-col gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="relative w-14 h-14 rounded-2xl overflow-hidden border border-slate-200 shrink-0 bg-slate-50 shadow-xs">
+                        <img src={getImageUrl(item.image)} alt={item.name} className="w-full h-full object-cover" />
+                        {item.isTopDish && (
+                          <span
+                            className="absolute top-1 right-1 bg-white rounded-full p-0.5 shadow-xs"
+                            title="Bestseller"
+                          >
+                            <Star size={11} fill="#FF6B35" color="#FF6B35" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1">
+                          <h4 className="text-xs sm:text-sm font-black text-slate-900 truncate">{item.name}</h4>
+                          <span className="text-xs font-black text-[#FF6B35] shrink-0">₹{getDiscountedPrice(item)}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1 mt-0.5 truncate">
+                          <Store size={12} className="text-[#FF6B35] shrink-0" />
+                          <span className="truncate">{item.restaurantName || "Cravely Kitchen"}</span>
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md text-[10px] font-bold">
+                            {item.category}
+                          </span>
+                          {item.discount > 0 && (
+                            <span className="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md text-[10px] font-bold">
+                              {item.discount}% OFF
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  ) : (
-                    <span className="text-xs font-semibold text-slate-500">₹{item.price}</span>
-                  )}
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                      <div className="text-[11px] text-slate-500">
+                        Original: <span className="line-through">₹{item.price}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => handleOpenEditModal(item)}
+                          className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-600 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Pencil size={12} /> Edit
+                        </button>
+                        <button
+                          onClick={() => navigate('/add', {
+                            state: {
+                              selectedRestaurantId: item.restaurantId?._id || item.restaurantId,
+                              selectedRestaurantName: item.restaurantName
+                            }
+                          })}
+                          className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-600 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus size={12} /> Add
+                        </button>
+                        <button
+                          onClick={() => removeFood(item._id, item.name)}
+                          className="p-1.5 rounded-lg bg-red-50 text-red-500 text-[11px] font-bold flex items-center cursor-pointer"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-
-                {/* ACTION COLUMN: Edit, Add Similar, and Delete Buttons */}
-                <div className="md:col-span-2 flex items-center justify-end gap-1.5 pr-1">
-                  {/* 1. Edit Food Button */}
-                  <button
-                    onClick={() => handleOpenEditModal(item)}
-                    className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center transition-all duration-150 cursor-pointer shadow-xs"
-                    title="Edit Food Details"
-                  >
-                    <Pencil size={14} />
-                  </button>
-
-                  {/* 2. Add / Duplicate Dish for this Restaurant */}
-                  <button
-                    onClick={() => navigate('/add', {
-                      state: {
-                        selectedRestaurantId: item.restaurantId?._id || item.restaurantId,
-                        selectedRestaurantName: item.restaurantName
-                      }
-                    })}
-                    className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition-all duration-150 cursor-pointer shadow-xs"
-                    title={`Add New Dish for "${item.restaurantName || 'this restaurant'}"`}
-                  >
-                    <Plus size={15} />
-                  </button>
-
-                  {/* 3. Delete Food Button */}
-                  <button
-                    onClick={() => removeFood(item._id, item.name)}
-                    className="w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition-all duration-150 cursor-pointer shadow-xs"
-                    title="Delete Food Item"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -495,7 +566,7 @@ const List = ({ url }) => {
       {/* EDIT FOOD MODAL */}
       {editingFood && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/65 backdrop-blur-xs animate-page-fade">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-4xl lg:max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-4xl lg:max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-modal-pop">
             {/* Modal Header (Compact) */}
             <div className="flex items-center justify-between px-6 py-3 border-b border-slate-100 bg-[#FFF8F5] shrink-0">
               <div className="flex items-center gap-2.5">
@@ -508,7 +579,7 @@ const List = ({ url }) => {
               </div>
               <button
                 onClick={() => setEditingFood(null)}
-                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-colors shadow-xs"
+                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-transform duration-200 hover:rotate-90 shadow-xs"
               >
                 <X size={15} />
               </button>

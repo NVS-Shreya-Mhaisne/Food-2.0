@@ -88,7 +88,7 @@ const Header = () => {
             try {
                 const res = await axios.get(`${url}/api/food/top-dishes`);
                 if (res.data.success && res.data.data && res.data.data.length > 0) {
-                    const fetched = res.data.data.map((item, idx) => ({
+                    const fetched = res.data.data.slice(0, 4).map((item, idx) => ({
                         id: item._id || idx + 1,
                         name: item.name,
                         restaurant: item.restaurantName || "Cravely Kitchen",
@@ -581,22 +581,6 @@ const Header = () => {
                                 );
                             })}
                         </div>
-
-                        {/* ROTATING CAROUSEL INDICATOR DOTS */}
-                        <div className="flex items-center gap-2 mt-4 z-30">
-                            {famousDishes.map((_, idx) => (
-                                <button
-                                    key={idx}
-                                    onClick={() => setActiveDishIndex(idx)}
-                                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${activeDishIndex === idx
-                                            ? "w-6 bg-primary"
-                                            : "w-1.5 bg-gray-300 dark:bg-[#4a3833] hover:bg-gray-400 dark:hover:bg-[#5a4843]"
-                                        }`}
-                                    title={`Go to dish ${idx + 1}`}
-                                />
-                            ))}
-                        </div>
-
                     </div>
 
                 </div>

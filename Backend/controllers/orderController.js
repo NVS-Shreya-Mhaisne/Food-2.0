@@ -140,4 +140,143 @@ const removeOrder = async (req, res) => {
   }
 };
 
-export { placeOrder, verifyOrder, userOrders, listOrders, updateStatus, removeOrder };
+// 📊 MONGODB AGGREGATION PIPELINES ANALYTICS
+const getOrderAnalytics = async (req, res) => {
+  try {
+    // 1. Overall KPIs Pipeline
+    const kpiPipeline = [
+      {
+        $group: {
+          _id: null,
+          totalRevenue: { $sum: "$amount" },
+          totalOrders: { $sum: 1 },
+          avgOrderValue: { $avg: "$amount" },
+          deliveredOrders: {
+            $sum: { $cond: [{ $eq: ["$status", "Delivered"] }, 1, 0] }
+          },
+          processingOrders: {
+            $sum: { $cond: [{ $eq: ["$status", "Food Processing"] }, 1, 0] }
+          },
+          outForDeliveryOrders: {
+            $sum: { $cond: [{ $eq: ["$status", "Out for delivery"] }, 1, 0] }
+          },
+          cancelledOrders: {
+            $sum: { $cond: [{ $eq: ["$status", "Cancelled"] }, 1, 0] }
+          }
+        }
+      }
+    ];
+
+    // 2. Daily Timeline Aggregation
+    const dailyTimelinePipeline = [
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$date" } },
+          revenue: { $sum: "$amount" },
+          orders: { $sum: 1 }
+        }
+      },
+      { $sort: { _id: 1 } },
+      { $limit: 14 }
+    ];
+
+    // 3. Top Dishes Aggregation Pipeline
+    const topDishesPipeline = [
+      { $unwind: "$items" },
+      {
+        $group: {
+          _id: "$items.name",
+          totalQuantity: { $sum: { $ifNull: ["$items.quantity", 1] } },
+          totalRevenue: {
+            $sum: {
+              $multiply: [
+                { $ifNull: ["$items.price", 0] },
+                { $ifNull: ["$items.quantity", 1] }
+              ]
+            }
+          },
+          price: { $first: "$items.price" },
+          category: { $first: "$items.category" }
+        }
+      },
+      { $sort: { totalQuantity: -1 } },
+      { $limit: 8 }
+    ];
+
+    // 4. Payment Method Breakdown Pipeline
+    const paymentMethodPipeline = [
+      {
+        $group: {
+          _id: { $ifNull: ["$paymentMethod", "COD"] },
+          count: { $sum: 1 },
+          totalAmount: { $sum: "$amount" }
+        }
+      }
+    ];
+
+    // 5. Order Status Pipeline
+    const statusPipeline = [
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 }
+        }
+      }
+    ];
+
+    const [kpiRes, dailyRes, topDishesRes, paymentRes, statusRes] = await Promise.all([
+      orderModel.aggregate(kpiPipeline),
+      orderModel.aggregate(dailyTimelinePipeline),
+      orderModel.aggregate(topDishesPipeline),
+      orderModel.aggregate(paymentMethodPipeline),
+      orderModel.aggregate(statusPipeline)
+    ]);
+
+    const kpi = kpiRes[0] || {
+      totalRevenue: 0,
+      totalOrders: 0,
+      avgOrderValue: 0,
+      deliveredOrders: 0,
+      processingOrders: 0,
+      outForDeliveryOrders: 0,
+      cancelledOrders: 0
+    };
+
+    res.json({
+      success: true,
+      analytics: {
+        kpis: {
+          totalRevenue: kpi.totalRevenue,
+          totalOrders: kpi.totalOrders,
+          avgOrderValue: Math.round(kpi.avgOrderValue || 0),
+          deliveredOrders: kpi.deliveredOrders,
+          processingOrders: kpi.processingOrders,
+          outForDeliveryOrders: kpi.outForDeliveryOrders,
+          cancelledOrders: kpi.cancelledOrders
+        },
+        dailyTimeline: dailyRes.map(d => ({ date: d._id, revenue: d.revenue, orders: d.orders })),
+        topDishes: topDishesRes.map(t => ({
+          name: t._id,
+          quantity: t.totalQuantity,
+          revenue: t.totalRevenue,
+          price: t.price,
+          category: t.category || "Specialty"
+        })),
+        paymentMethods: paymentRes.map(p => ({
+          method: p._id,
+          count: p.count,
+          amount: p.totalAmount
+        })),
+        statusDistribution: statusRes.map(s => ({
+          status: s._id,
+          count: s.count
+        }))
+      }
+    });
+  } catch (error) {
+    console.error("Order Analytics Aggregation Error:", error);
+    res.status(500).json({ success: false, message: "Aggregation query failed" });
+  }
+};
+
+export { placeOrder, verifyOrder, userOrders, listOrders, updateStatus, removeOrder, getOrderAnalytics };

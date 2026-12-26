@@ -6,7 +6,7 @@ import { CloudinaryStorage } from "multer-storage-cloudinary";
 import cloudinary from "../config/cloudinary.js";
 import adminAuth from "../middleware/adminAuth.js";
 import authMiddleware from "../middleware/auth.js";
-import { addFood, listFood, removeFood, updateDiscount, updateFood, getTopDishes } from "../controllers/foodController.js";
+import { addFood, listFood, getFoodById, removeFood, updateDiscount, updateFood, getTopDishes } from "../controllers/foodController.js";
 
 const foodRouter = express.Router();
 
@@ -43,6 +43,7 @@ const upload = multer({ storage });
 foodRouter.post("/add", authMiddleware, adminAuth, upload.single("image"), addFood);
 foodRouter.get("/list", listFood);
 foodRouter.get("/top-dishes", getTopDishes);
+foodRouter.get("/:id", getFoodById);
 foodRouter.post("/remove", authMiddleware, adminAuth, removeFood);
 foodRouter.post("/update-discount", authMiddleware, adminAuth, updateDiscount);
 foodRouter.post("/update", authMiddleware, adminAuth, upload.single("image"), updateFood);

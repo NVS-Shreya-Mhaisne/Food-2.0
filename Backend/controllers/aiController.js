@@ -1,52 +1,58 @@
 import { GoogleGenAI } from "@google/genai";
-import foodModel from "../models/foodModels.js";
+import { AppError } from "../utils/AppError.js";
+import {
+  buildMenuSummary,
+  executeWithRetry,
+  findMatchedDishes,
+  formatChatHistory,
+  getCachedMenuFoods,
+  parseAndEnrichBundle,
+} from "../services/aiService.js";
 
 const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY
+  apiKey: process.env.GEMINI_API_KEY,
 });
 
-// Helper for retrying on temporary demand spikes (503/429)
-async function generateWithRetry(chat, message, retries = 3, delayMs = 1500) {
-    for (let attempt = 1; attempt <= retries; attempt++) {
-        try {
-            return await chat.sendMessage({ message });
-        } catch (error) {
-            const isTransient = error.status === 503 || error.status === 429;
-            if (isTransient && attempt < retries) {
-                console.warn(`[Gemini API] Busy status (${error.status}). Retrying in ${delayMs / 1000}s...`);
-                await new Promise((res) => setTimeout(res, delayMs));
-                delayMs *= 2;
-            } else {
-                throw error;
-            }
-        }
-    }
+const CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || "gemini-3.1-flash-lite-preview";
+const VISION_MODEL = process.env.GEMINI_VISION_MODEL || "gemini-3-flash-preview";
+const MAX_MESSAGE_LENGTH = 2000;
+const MAX_IMAGE_BASE64_LENGTH = 5 * 1024 * 1024; // ~5MB base64 string
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
+async function loadMenuSafe(contextLabel) {
+  try {
+    return await getCachedMenuFoods();
+  } catch (dbErr) {
+    console.warn(`Could not load foods for ${contextLabel}:`, dbErr.message);
+    return [];
+  }
 }
 
-export const chatWithAi = async (req, res) => {
-    try {
-        const { message, history } = req.body;
+export const chatWithAi = async (req, res, next) => {
+  try {
+    const { message, history } = req.body;
 
-        if (!message || !message.trim()) {
-            return res.status(400).json({ success: false, message: "Message is required" });
-        }
+    if (typeof message !== "string" || !message.trim()) {
+      return next(new AppError("Message is required", 400));
+    }
+    if (message.length > MAX_MESSAGE_LENGTH) {
+      return next(new AppError(`Message must be ${MAX_MESSAGE_LENGTH} characters or fewer`, 400));
+    }
 
-        let allFoods = [];
-        let menuSummary = "";
-        try {
-            allFoods = await foodModel.find({}).select("name price category description image restaurantName");
-            if (allFoods && allFoods.length > 0) {
-                menuSummary = `Current Available Dishes on Cravely Menu:\n` +
-                    allFoods.map(f => `- ${f.name} (₹${f.price}) [Category: ${f.category || 'Special'}] - ${f.description || ''}`).join('\n');
-            }
-        } catch (dbErr) {
-            console.warn("Could not load foods for AI context:", dbErr.message);
-        }
+    const allFoods = await loadMenuSafe("AI context");
+    // Omit verbose descriptions to keep prompt compact and response latency low
+    const menuListText = buildMenuSummary(allFoods, { includeDescription: false });
+    const menuSummary = menuListText ? `Current Available Dishes on Cravely Menu:\n${menuListText}` : "";
 
-        const systemInstruction = `You are Cravely AI, an expert culinary nutritionist and intelligent food assistant for the Cravely food ordering platform.
+    const systemInstruction = `You are Cravely AI, an expert culinary nutritionist and intelligent food assistant for the Cravely food ordering platform.
 You assist customers with meal planning, diet recommendations (high-protein, keto, low-calorie, vegan), food pairings, and finding dishes from the real menu.
 
-${menuSummary ? `\nHere is the real restaurant menu context you can reference:\n${menuSummary}\n` : ''}
+${menuSummary ? `\nHere is the real restaurant menu context you can reference:\n${menuSummary}\n` : ""}
 
 Guidelines:
 1. Provide helpful, appetizing, and practical food suggestions.
@@ -74,135 +80,64 @@ Guidelines:
 4. When selecting dishes, ALWAYS pick the exact names from the Available Dishes list above so they match the live database.
 5. If the query is just a generic question or greeting, answer naturally without the json:bundle block.`;
 
-        const formattedHistory = [];
-        if (Array.isArray(history)) {
-            for (const item of history.slice(-8)) {
-                if (item.sender === 'user' && item.text) {
-                    formattedHistory.push({
-                        role: 'user',
-                        parts: [{ text: item.text }]
-                    });
-                } else if (item.sender === 'bot' && item.text) {
-                    formattedHistory.push({
-                        role: 'model',
-                        parts: [{ text: item.text }]
-                    });
-                }
-            }
-        }
+    const formattedHistory = formatChatHistory(history, 8);
 
-        const chat = ai.chats.create({
-            model: "gemini-3.6-flash",
-            history: formattedHistory,
-            config: {
-                systemInstruction
-            }
-        });
+    const chat = ai.chats.create({
+      model: CHAT_MODEL,
+      history: formattedHistory,
+      config: {
+        systemInstruction,
+        maxOutputTokens: 700,
+      },
+    });
 
-        const aiResponse = await generateWithRetry(chat, message);
-        let rawReply = aiResponse.text || "I'm sorry, I couldn't generate a response. Please try again.";
+    const aiResponse = await executeWithRetry(() => chat.sendMessage({ message }));
+    const rawReply = aiResponse.text || "I'm sorry, I couldn't generate a response. Please try again.";
 
-        // Extract structured bundle JSON if present
-        let mealBundle = null;
-        let cleanedReply = rawReply;
-        const bundleRegex = /```json:bundle\s*([\s\S]*?)\s*```/;
-        const bundleMatch = rawReply.match(bundleRegex);
+    const { cleanedReply, mealBundle } = parseAndEnrichBundle(rawReply, allFoods, {
+      bundleTitle: "Chef's Recommended Combo",
+      totalCalories: "550 kcal",
+      totalProtein: "30g",
+      dietTag: "Custom Meal Plan",
+      servings: 1,
+    });
+    const matchedDishes = findMatchedDishes(rawReply, allFoods, 4);
 
-        if (bundleMatch) {
-            try {
-                const parsed = JSON.parse(bundleMatch[1]);
-                cleanedReply = rawReply.replace(bundleRegex, '').trim();
-
-                // Enrich bundle items with real database dish details
-                if (parsed.recommendedItems && Array.isArray(parsed.recommendedItems)) {
-                    const enrichedItems = [];
-                    for (const recItem of parsed.recommendedItems) {
-                        const dbDish = allFoods.find(f => 
-                            f.name.toLowerCase().trim() === (recItem.name || '').toLowerCase().trim() ||
-                            f.name.toLowerCase().includes((recItem.name || '').toLowerCase())
-                        );
-                        if (dbDish) {
-                            enrichedItems.push({
-                                _id: dbDish._id,
-                                name: dbDish.name,
-                                price: dbDish.price,
-                                image: dbDish.image,
-                                category: dbDish.category,
-                                restaurantName: dbDish.restaurantName,
-                                reason: recItem.reason,
-                                estimatedCalories: recItem.estimatedCalories,
-                                estimatedProtein: recItem.estimatedProtein
-                            });
-                        }
-                    }
-
-                    if (enrichedItems.length > 0) {
-                        const calculatedTotal = enrichedItems.reduce((sum, item) => sum + (item.price || 0), 0);
-                        mealBundle = {
-                            bundleTitle: parsed.bundleTitle || "Chef's Recommended Combo",
-                            totalCalories: parsed.totalCalories || "550 kcal",
-                            totalProtein: parsed.totalProtein || "30g",
-                            dietTag: parsed.dietTag || "Custom Meal Plan",
-                            servings: parsed.servings || 1,
-                            totalPrice: calculatedTotal,
-                            items: enrichedItems
-                        };
-                    }
-                }
-            } catch (jsonErr) {
-                console.warn("Could not parse json:bundle block:", jsonErr.message);
-            }
-        }
-
-        // Also identify individual matching dishes mentioned anywhere in reply
-        const matchedDishes = (allFoods || []).filter(dish => {
-            if (!dish.name) return false;
-            const regex = new RegExp(`\\b${dish.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-            return regex.test(rawReply);
-        }).slice(0, 4);
-
-        return res.json({
-            success: true,
-            reply: cleanedReply,
-            suggestedDishes: matchedDishes,
-            mealBundle: mealBundle
-        });
-
-    } catch (error) {
-        console.error("AI Chat Error:", error);
-        return res.status(500).json({
-            success: false,
-            message: error.message || "Failed to process AI request"
-        });
-    }
+    return res.json({
+      success: true,
+      reply: cleanedReply,
+      suggestedDishes: matchedDishes,
+      mealBundle,
+    });
+  } catch (error) {
+    return next(error);
+  }
 };
 
 // Multimodal Food Image Analyzer
-export const analyzeFoodImage = async (req, res) => {
-    try {
-        const { imageBase64, mimeType = "image/jpeg" } = req.body;
+export const analyzeFoodImage = async (req, res, next) => {
+  try {
+    const { imageBase64, mimeType = "image/jpeg" } = req.body;
 
-        if (!imageBase64) {
-            return res.status(400).json({ success: false, message: "Image base64 data is required" });
-        }
+    if (typeof imageBase64 !== "string" || !imageBase64.trim()) {
+      return next(new AppError("Image base64 data is required", 400));
+    }
+    if (imageBase64.length > MAX_IMAGE_BASE64_LENGTH) {
+      return next(new AppError("Image payload is too large", 413));
+    }
+    if (!ALLOWED_IMAGE_MIME_TYPES.has(mimeType)) {
+      return next(new AppError("Unsupported image MIME type", 400));
+    }
 
-        let allFoods = [];
-        let menuSummary = "";
-        try {
-            allFoods = await foodModel.find({}).select("name price category description image restaurantName");
-            if (allFoods && allFoods.length > 0) {
-                menuSummary = `Available Menu Dishes:\n` +
-                    allFoods.map(f => `- ${f.name} (₹${f.price}) [Category: ${f.category || 'Special'}]`).join('\n');
-            }
-        } catch (dbErr) {
-            console.warn("Could not load foods for vision context:", dbErr.message);
-        }
+    const allFoods = await loadMenuSafe("vision context");
+    const menuListText = buildMenuSummary(allFoods, { includeDescription: false });
+    const menuSummary = menuListText ? `Available Menu Dishes:\n${menuListText}` : "";
 
-        const promptText = `Examine this food photo.
+    const promptText = `Examine this food photo.
 1. Identify what food / dish this is.
 2. Estimate the nutritional content: calories, protein, carbs, fat, and dietary tags (e.g. Vegetarian, Non-Veg, High-Protein, Vegan).
 3. From our restaurant menu below, find the top 1 to 3 closest matching dishes that the user can order right now.
-${menuSummary ? `\nOur Menu Context:\n${menuSummary}\n` : ''}
+${menuSummary ? `\nOur Menu Context:\n${menuSummary}\n` : ""}
 
 Respond with:
 1. A 2-3 sentence overview of the identified dish and nutritional breakdown.
@@ -224,94 +159,50 @@ Respond with:
 }
 \`\`\``;
 
-        const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+    const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
 
-        const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
-            contents: [
-                {
-                    role: "user",
-                    parts: [
-                        { text: promptText },
-                        {
-                            inlineData: {
-                                mimeType: mimeType,
-                                data: base64Data
-                            }
-                        }
-                    ]
-                }
-            ]
-        });
+    const response = await executeWithRetry(() =>
+      ai.models.generateContent({
+        model: VISION_MODEL,
+        config: {
+          thinkingConfig: { thinkingLevel: "minimal" },
+          maxOutputTokens: 700,
+        },
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: promptText },
+              {
+                inlineData: {
+                  mimeType,
+                  data: base64Data,
+                },
+              },
+            ],
+          },
+        ],
+      })
+    );
 
-        let rawReply = response.text || "I was able to analyze the food image.";
-        let mealBundle = null;
-        let cleanedReply = rawReply;
-        const bundleRegex = /```json:bundle\s*([\s\S]*?)\s*```/;
-        const bundleMatch = rawReply.match(bundleRegex);
+    const rawReply = response.text || "I was able to analyze the food image.";
 
-        if (bundleMatch) {
-            try {
-                const parsed = JSON.parse(bundleMatch[1]);
-                cleanedReply = rawReply.replace(bundleRegex, '').trim();
+    const { cleanedReply, mealBundle } = parseAndEnrichBundle(rawReply, allFoods, {
+      bundleTitle: "Visual Menu Match",
+      totalCalories: "480 kcal",
+      totalProtein: "25g",
+      dietTag: "Visual Discovery",
+      servings: 1,
+    });
+    const matchedDishes = findMatchedDishes(rawReply, allFoods, 3);
 
-                if (parsed.recommendedItems && Array.isArray(parsed.recommendedItems)) {
-                    const enrichedItems = [];
-                    for (const recItem of parsed.recommendedItems) {
-                        const dbDish = allFoods.find(f => 
-                            f.name.toLowerCase().trim() === (recItem.name || '').toLowerCase().trim() ||
-                            f.name.toLowerCase().includes((recItem.name || '').toLowerCase())
-                        );
-                        if (dbDish) {
-                            enrichedItems.push({
-                                _id: dbDish._id,
-                                name: dbDish.name,
-                                price: dbDish.price,
-                                image: dbDish.image,
-                                category: dbDish.category,
-                                restaurantName: dbDish.restaurantName,
-                                reason: recItem.reason,
-                                estimatedCalories: recItem.estimatedCalories,
-                                estimatedProtein: recItem.estimatedProtein
-                            });
-                        }
-                    }
-
-                    if (enrichedItems.length > 0) {
-                        mealBundle = {
-                            bundleTitle: parsed.bundleTitle || "Visual Menu Match",
-                            totalCalories: parsed.totalCalories || "480 kcal",
-                            totalProtein: parsed.totalProtein || "25g",
-                            dietTag: parsed.dietTag || "Visual Discovery",
-                            servings: 1,
-                            totalPrice: enrichedItems.reduce((sum, item) => sum + (item.price || 0), 0),
-                            items: enrichedItems
-                        };
-                    }
-                }
-            } catch (err) {
-                console.warn("Could not parse vision bundle:", err);
-            }
-        }
-
-        const matchedDishes = (allFoods || []).filter(dish => {
-            if (!dish.name) return false;
-            const regex = new RegExp(`\\b${dish.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-            return regex.test(rawReply);
-        }).slice(0, 3);
-
-        return res.json({
-            success: true,
-            reply: cleanedReply,
-            suggestedDishes: matchedDishes,
-            mealBundle: mealBundle
-        });
-
-    } catch (error) {
-        console.error("AI Vision Error:", error);
-        return res.status(500).json({
-            success: false,
-            message: error.message || "Failed to analyze food image"
-        });
-    }
+    return res.json({
+      success: true,
+      reply: cleanedReply,
+      suggestedDishes: matchedDishes,
+      mealBundle,
+    });
+  } catch (error) {
+    return next(error);
+  }
 };
